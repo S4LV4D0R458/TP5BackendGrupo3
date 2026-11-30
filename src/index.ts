@@ -30,6 +30,7 @@ app.use('/api/empleados', empleadosRoutes);
 app.use('/api/companias-envio', companiasEnvioRoutes);
 app.use('/api/reportes', reportesRoutes);
 
+
 app.use(noEncontrada);
 app.use(errorHandler); // siempre al final
 
