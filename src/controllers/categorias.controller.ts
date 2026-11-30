@@ -20,7 +20,7 @@ const obtener = asyncHandler(async (req, res) => {
 
 // POST: exige nombre y devuelve la categoría creada con estado 201.
 const crear = asyncHandler(async (req, res) => {
-  requerir(req.body, ['nombre']);
+  requerir(req.body, ['nombre', 'descripcion', 'imagen', 'categoriaPadre']);
   const categoria = await Categoria.crear(req.body);
   res.status(201).json(categoria);
 });
@@ -28,7 +28,7 @@ const crear = asyncHandler(async (req, res) => {
 // PUT: comprueba que exista antes de reemplazar sus datos.
 const actualizar = asyncHandler(async (req, res) => {
   const id = parseId(req.params.id);
-  requerir(req.body, ['nombre']);
+  requerir(req.body, ['nombre', 'descripcion', 'imagen', 'categoriaPadre']);
   await buscarOFallar(id);
   res.json(await Categoria.actualizar(id, req.body));
 });
@@ -38,6 +38,7 @@ const eliminar = asyncHandler(async (req, res) => {
   await buscarOFallar(id);
   await Categoria.eliminar(id);
   res.json({ mensaje: 'Categoría eliminada correctamente' });
+
 });
 
 export default { listar, obtener, crear, actualizar, eliminar };

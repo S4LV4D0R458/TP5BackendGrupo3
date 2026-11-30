@@ -1,3 +1,4 @@
+import { domainToASCII } from 'node:url';
 import { prisma } from '../config/prisma.js';
 import { Prisma } from '../generated/prisma/client.js';
 import { HttpError } from '../utils/http.js';
@@ -6,21 +7,26 @@ interface DatosCompaniaEnvio {
   nombre: string;
   telefono: string;
   email: string;
-}
+  codigoPostal: string;
+  razonSocial: string;
+  ciudad: string;
+  direccion: string;
+  imagen: string
+} 
 
 function manejarErrorPrisma(e: unknown): never {
   
 // Borra el registro indicado; la base rechaza el borrado si existen referencias obligatorias.
   if (e instanceof Prisma.PrismaClientKnownRequestError) {
-    if (e.code === 'P2025') {
+    if (e.code === 'P2025') { // No existe
       throw new HttpError(404, 'Compañía de envío no encontrada');
     }
 
-    if (e.code === 'P2002') {
-      throw new HttpError(409, 'El email ya está registrado');
+    if (e.code === 'P2002') { // Restricción única
+      throw new HttpError(409, 'Ese dato ya está registrado');
     }
 
-    if (e.code === 'P2003' || e.code === 'P2014') {
+    if (e.code === 'P2003' || e.code === 'P2014') { // Restricción de clave foránea y violación de una relación obligatoria
       throw new HttpError(
         409,
         'No se puede eliminar la compañía porque está asociada a uno o más pedidos',
@@ -38,8 +44,15 @@ async function listar() {
       select: {
         id: true,
         nombre: true,
+        codigoPostal: true,
+        razonSocial: true,
         telefono: true,
-        email: true
+        email: true,
+        ciudad: true,
+        direccion: true,
+        imagen: true,
+        createdAt: true,
+        updatedAt: true
       },
       orderBy: {
         nombre: 'asc'
@@ -58,8 +71,15 @@ async function obtener(id: number) {
       select: {
         id: true,
         nombre: true,
+        codigoPostal: true,
+        razonSocial: true,
         telefono: true,
-        email: true
+        email: true,
+        ciudad: true,
+        direccion: true,
+        imagen: true,
+        createdAt: true,
+        updatedAt: true
       }
     });
 
@@ -79,9 +99,7 @@ async function crear(datos: DatosCompaniaEnvio) {
   try {
     const compania = await prisma.companiaEnvio.create({
       data: {
-        nombre: datos.nombre,
-        telefono: datos.telefono,
-        email: datos.email
+        ...datos
       },
       select: {
         id: true
@@ -100,9 +118,7 @@ async function actualizar(id: number, datos: DatosCompaniaEnvio) {
     return await prisma.companiaEnvio.update({
       where: { id },
       data: {
-        nombre: datos.nombre,
-        telefono: datos.telefono,
-        email: datos.email
+        ...datos
       }
     });
   } catch (e) {

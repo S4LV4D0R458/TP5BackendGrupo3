@@ -9,9 +9,14 @@ export const createCategoriasValidator = [
     .isLength({ max: 80 }).withMessage('El nombre no debe superar los 80 caracteres')
     .trim(),
   body('descripcion')
-    .optional({ nullable: true })
+    .notEmpty().withMessage('La descripción es obligatoria')
     .isString().withMessage('La descripción debe ser una cadena de texto')
     .isLength({ max: 200 }).withMessage('La descripción no debe superar los 200 caracteres'),
+  body('imagen')
+    .notEmpty().withMessage('La imagen es obligatoria')
+    .isString().withMessage('La imagen debe ser una cadena de texto')
+    .isLength({ max: 200 }).withMessage('La imagen no debe superar los 200 caracteres')
+    .trim(),
   validateRequest
 ];
 

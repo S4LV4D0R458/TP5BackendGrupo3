@@ -4,12 +4,21 @@ import { HttpError } from '../utils/http.js';
 
 interface DatosCliente {
   nombre: string;
-  apellido: string;
-  empresa: string;
+  apellido?: string | null;
+  empresa?: string | null;
   telefono: string;
+  cuilCuit: string;
   email: string;
   direccion: string;
   ciudad: string;
+  codigoPostal: string;
+  DNI: string;
+  razonSocial?: string | null;
+  saldoCuentaCorriente?: Prisma.Decimal;
+  limiteCredito?: Prisma.Decimal;
+  provincia: string;
+  pais: string;
+  activo?: boolean; 
 }
 
 // Lista clientes por nombre y apellido; encapsula fallos de lectura con mensajes de API.
@@ -31,7 +40,7 @@ async function listar() {
 async function obtener(id: number) {
   try {
     const cliente = await prisma.cliente.findUnique({
-      where: { id }
+      where: { id, deletedAt: null }
     });
 
     if (!cliente) {
@@ -46,18 +55,33 @@ async function obtener(id: number) {
   }
 }
 
+// Obtener cliente incluyendo eliminados
+async function obtenerEliminados(id: number) {
+  try {
+    const cliente = await prisma.cliente.findUnique({
+      where: {id}
+    });
+
+    if (!cliente) {
+      throw new HttpError(404, "Cliente no encontrado");
+    }
+    return cliente;
+  } catch(error) {
+    if (error instanceof HttpError) throw error;
+
+    throw new HttpError(500, "Error al obtener el cliente");
+  }
+}
+
 // Crea un cliente, normalizando propiedades omitidas a null y traduciendo conflictos conocidos.
 async function crear(datos: DatosCliente) {
   try {
     const cliente = await prisma.cliente.create({
       data: {
-        nombre: datos.nombre,
-        apellido: datos.apellido,
-        empresa: datos.empresa,
-        telefono: datos.telefono,
-        email: datos.email,
-        direccion: datos.direccion,
-        ciudad: datos.ciudad
+        ...datos,
+        apellido: datos.apellido ?? null,
+        empresa: datos.empresa ?? null,
+        razonSocial: datos.razonSocial ?? null
       }
     });
     
@@ -80,18 +104,12 @@ async function crear(datos: DatosCliente) {
 
 // Actualiza los campos del cliente; los valores omitidos se convierten en null.
 async function actualizar(id: number, datos: DatosCliente) {
+  await obtener(id)
+
   try {
     return prisma.cliente.update({
     where: { id },
-    data: {
-      nombre: datos.nombre,
-      apellido: datos.apellido ?? null,
-      empresa: datos.empresa ?? null,
-      telefono: datos.telefono ?? null,
-      email: datos.email ?? null,
-      direccion: datos.direccion ?? null,
-      ciudad: datos.ciudad ?? null
-    }
+    data: datos
   });
   } catch (error) {
     throw new HttpError(500, "Error al actualizar el cliente");
@@ -100,10 +118,133 @@ async function actualizar(id: number, datos: DatosCliente) {
 
 
 // Borra el registro indicado; la base rechaza el borrado si existen referencias obligatorias.
+// Soft Delete (NO SE ELIMINA POR COMPLETO)
 async function eliminar(id: number) {
-  await prisma.cliente.delete({
-    where: { id }
+  try {
+      await prisma.cliente.update({
+    where: { id },
+    data: {
+      deletedAt: new Date(),
+      activo: false
+    }
   });
+  } catch(error) {
+    throw new HttpError(500, "Error al eliminar el cliente");
+  }
 }
 
-export { listar, obtener, crear, actualizar, eliminar };
+// RESTAURAR CLIENTE
+async function restaurar(id: number) {
+  try {
+    const cliente = await obtenerEliminados(id);
+
+    if (!cliente.deletedAt) {
+      throw new HttpError(400, "El cliente no se eliminó");
+    }
+    return await prisma.cliente.update({
+      where: {id},
+      data: {
+        deletedAt: null,
+        activo: true
+      }
+    });
+  } catch(error) {
+    if (error instanceof HttpError) throw error;
+    throw new HttpError(500, "Error al restaurar el cliente");
+  }
+}
+
+// Obtener con relaciones
+async function obtenerRelaciones(id: number) {
+  try {
+    const cliente = await prisma.cliente.findFirst({
+      where: {
+        id,
+        deletedAt: null
+      }, include: {
+        pedidos: true,
+        ventas: true,
+        reembolso: true
+      }
+    });
+
+    if (!cliente) {
+      throw new HttpError(404, "No se encuentra el cliente relacionado con sus ventas, pedidos y reembolso");
+    }
+
+    return cliente;
+  } catch (error) {
+    if (error instanceof HttpError) throw error;
+
+    throw new HttpError(500, "Error al buscar el cliente con sus relaciones");
+  }
+}
+
+// Obtener por cuit
+async function obtenerCuit(cuilCuit: string) {
+  try {
+    const cliente = await prisma.cliente.findFirst({
+      where: {
+        cuilCuit,
+        deletedAt: null
+      }
+    })
+
+    if (!cliente) {
+      throw new HttpError(404, "Cliente no encontrado con ese cuit");
+    }
+
+    return cliente;
+  } catch (error) {
+  if (error instanceof HttpError) throw error;
+
+  throw new HttpError(500, "Error al obtener el cliente por CUIT/CUIL")
+}}
+
+// Obtener por EMAIL
+async function obtenerEMAIL(email: string) {
+  try {
+    const cliente = await prisma.cliente.findFirst({
+      where: {
+        email,
+        deletedAt: null
+      }
+    })
+
+    if (!cliente) {
+      throw new HttpError(404, "Cliente no encontrado con ese email");
+    }
+
+    return cliente;
+  } catch (error) {
+    if (error instanceof HttpError) throw error;
+
+    throw new HttpError(500, "Error al obtener el cliente por email");
+  }
+}
+
+// obtener por DNI
+async function obtenerDNI(DNI: string) {
+  try {
+    const cliente = await prisma.cliente.findFirst({
+      where: {
+        DNI,
+        deletedAt: null
+      }
+    })
+
+    if (!cliente) {
+      throw new HttpError(404, "Cliente no encontrado con ese DNI");
+    }
+
+    return cliente;
+
+  } catch (error) {
+    if (error instanceof HttpError) throw error;
+    
+    throw new HttpError(500, "Error al obtener el cliente por DNI");
+  }
+}
+
+
+export { listar, obtener, obtenerEliminados, obtenerCuit, obtenerDNI, obtenerEMAIL, obtenerRelaciones, crear, actualizar, eliminar, restaurar };
