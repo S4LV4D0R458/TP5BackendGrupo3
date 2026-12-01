@@ -483,23 +483,3 @@ model Impuesto {
 
   @@map("Impuesto")
 }
-
-// Sugerencias de modelos:
-// #######################################################
-// Venta(Operacion comercial conretada): id, numVenta, clienteId, empleadoId, fecha, subtotal, descuento, impuestos, total, estado
-// Factura (Comprobantes): id, tipo, puntoVenta, nro, fechaEmision, CAE, vencimientoCAE, ventaId
-// Presupuesto (Cotizar productos antes de confirmar una venta): id, clienteId, fecha, vencimiento, subtotal, descuento, total, estado
-// Reembolso(Registro de productos reembolsados por los clientes): id, ventaId, clienteid, fecha, motivo, estado
-// #######################################################
-
-// #######################################################
-// Stock (relacinar productos con depositos/sucursales): id, productoId, SUCURSALId, cantidad, stockReservado y stockDisponible ## SI
-// MovimientoStock (Registrar entradas, salidas, transferencias y ajustes): id, productoId, SUCURSALId, tipo, cantidad, fecha, motivo ## SI
-
-// Inventario (Control físico de mercadería y comparar stock real contra el de sistema): id, depositoId, fecha, estado, observaciones ## Reporte
-// Lote (Productos con vencimiento: CASO DE NECESIDADES HUMANAS): id, productoId, numeroLote, fechaFabricado, fechaVencimiento, cantidad ## SI
-// #######################################################
-
-// Otros modelos:
-// Impuesto -- Relacionar, pensar y calcular
-// UnidadMedida (Unidad, caja, kg, litro) -- Pensar y agregar
