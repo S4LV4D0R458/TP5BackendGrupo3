@@ -5,15 +5,18 @@ import { HttpError } from '../utils/http.js';
 interface CrearDetalleInput {
   producto_id: number;
   cantidad: number;
-  descuento?: number | 0;
+  descuento?: number;
+  porcentajeIVA?: number; 
 }
 
 interface ActualizarDetalleInput {
   cantidad: number;
   precio_unitario: number;
-  descuento?: number | 0;
+  descuento?: number;
+  porcentajeIVA?: number;
 }
 
+// Verifica que el pedido exista y esté pendiente
 const verificarPedidoPendiente = async (tx: Prisma.TransactionClient, pedidoId: number): Promise<void> => {
   // Toda modificación de líneas está restringida a pedidos que todavía no fueron procesados.
   const pedido = await tx.pedido.findUnique({
@@ -29,6 +32,23 @@ const verificarPedidoPendiente = async (tx: Prisma.TransactionClient, pedidoId: 
   }
 };
 
+// Calcular los importes de una línea de pedido
+const calcularImportes = (
+  cantidad: number,
+  precioCU: number,
+  descuento: number,
+  porcentajeIVA: number
+) => {
+  const subtotal = cantidad * precioCU * (1 - descuento);
+  const importeIVA = subtotal * (porcentajeIVA / 100);
+  const total = subtotal + importeIVA;
+
+  return {
+    subtotal: Number(subtotal.toFixed(2)),
+    importeIVA: Number(importeIVA.toFixed(2)),
+    total: Number(total.toFixed(2)),
+  };
+}
 
 // Convierte datos Decimal y la relación producto al formato de salida de la API.
 const mapearDetalle = (detalle: {
@@ -38,24 +58,30 @@ const mapearDetalle = (detalle: {
   cantidad: number;
   precioCU: Prisma.Decimal;
   descuento: Prisma.Decimal;
+  subtotal: Prisma.Decimal;
+  porcentajeIVA: Prisma.Decimal;
+  importeIVA: Prisma.Decimal;
+  totalLinea: Prisma.Decimal;
 }) => {
-  const precio_unitario = Number(detalle.precioCU);
-  const descuento = Number(detalle.descuento);
-
   return {
     pedido_id: detalle.pedidoId,
     producto_id: detalle.productoId,
     producto: detalle.producto.nombre,
     cantidad: detalle.cantidad,
-    precio_unitario,
-    descuento,
-    importe: detalle.cantidad * precio_unitario * (1 - descuento),
+    precio_unitario: Number(detalle.precioCU),
+    descuento: Number(detalle.descuento),
+    subtotal: Number(detalle.subtotal),
+    porcentaje_iva: Number(detalle.porcentajeIVA),
+    importe_iva: Number(detalle.importeIVA),
+    total_linea: Number(detalle.totalLinea),
   };
 };
 
 // Lista las líneas de un pedido, ordenadas por nombre de producto.
 async function listar(pedidoId: number) {
-  const detalles = await prisma.detallePedido.findMany({ where: { pedidoId }, include: {
+  const detalles = await prisma.detallePedido.findMany({ 
+    where: { pedidoId }, 
+    include: {
       producto: {
         select: { nombre: true }
       }
@@ -63,6 +89,7 @@ async function listar(pedidoId: number) {
       producto: { nombre: 'asc' }
     }
   });
+
   return detalles.map(mapearDetalle);
 }
 
@@ -70,7 +97,7 @@ async function listar(pedidoId: number) {
 async function obtener(pedidoId: number, productoId: number) {
   const detalle = await prisma.detallePedido.findUnique({
     where: {
-      pedidoId_productoId: { pedidoId, productoId },
+      pedidoId_productoId: { pedidoId, productoId }
     },
     include: {
       producto: {
@@ -83,8 +110,7 @@ async function obtener(pedidoId: number, productoId: number) {
 }
 
 // Crea un detalle de pedido y actualiza el stock del producto.
-async function crear(pedidoId: number,{producto_id, cantidad, descuento }: CrearDetalleInput,
-): Promise<void> {
+async function crear(pedidoId: number,{producto_id, cantidad, descuento = 0, porcentajeIVA = 0 }: CrearDetalleInput): Promise<void> {
   await prisma.$transaction(async (tx) => {
     await verificarPedidoPendiente(tx, pedidoId);
 
@@ -100,16 +126,16 @@ async function crear(pedidoId: number,{producto_id, cantidad, descuento }: Crear
     });
 
     if (!producto) {
-      throw new HttpError(
-        404,
-        `El producto ${producto_id} no existe o está inactivo`
-      );
+      throw new HttpError(404,`El producto ${producto_id} no existe o está inactivo`);
     }
 
     if (producto.stock < cantidad) {
       throw new HttpError(400,`Stock insuficiente para el producto ${producto_id}`);
     }
 
+    const precio = Number(producto.precio);
+
+    const importes = calcularImportes(cantidad, precio, descuento, porcentajeIVA);
     // Alta de detalle y descuento de stock son atómicos: ambos se confirman o ambos se revierten.
     await tx.detallePedido.create({
       data: {
@@ -118,23 +144,24 @@ async function crear(pedidoId: number,{producto_id, cantidad, descuento }: Crear
         cantidad,
         precioCU: producto.precio,
         descuento: descuento ?? 0,
-      },
+        porcentajeIVA: porcentajeIVA ?? 0,
+        subtotal: importes.subtotal,
+        importeIVA: importes.importeIVA,
+        totalLinea: importes.total
+      }
     });
 
     await tx.producto.update({
       where: { id: producto_id },
       data: {
-        stock: { decrement: cantidad },
+        stock: { decrement: cantidad }
       }
     });
   });
 }
 
-async function actualizar(
-  pedidoId: number,
-  productoId: number,
-  { cantidad, precio_unitario, descuento }: ActualizarDetalleInput,
-): Promise<void> {
+// Actualizar un detalle de pedido y ajustar el stock del producto según la diferencia de cantidad 
+async function actualizar(pedidoId: number, productoId: number, {cantidad, precio_unitario, descuento = 0, porcentajeIVA = 0}: ActualizarDetalleInput): Promise<void> {
   await prisma.$transaction(async (tx) => {
     await verificarPedidoPendiente(tx, pedidoId);
 
@@ -143,10 +170,11 @@ async function actualizar(
         pedidoId_productoId: { pedidoId, productoId }
       },
       select: {
-        cantidad: true
+        cantidad: true,
+        descuento: true,
+        porcentajeIVA: true
       }
     });
-
     if (!detalle) {
       throw new HttpError(404, 'Detalle de pedido no encontrado');
     }
@@ -186,23 +214,29 @@ async function actualizar(
       });
     }
 
+    const descuentoFinal = descuento ?? Number(detalle.descuento);
+    const porcentajeIVAFinal = porcentajeIVA ?? Number(detalle.porcentajeIVA);
+    const importes = calcularImportes(cantidad, precio_unitario, descuentoFinal, porcentajeIVAFinal);
+
     await tx.detallePedido.update({
       where: {
         pedidoId_productoId: { pedidoId, productoId }
       },
-      data: {
-        cantidad,
-        precioCU: precio_unitario,
-        descuento: descuento ?? 0}
+        data: {
+          cantidad,
+          precioCU: precio_unitario,
+          descuento: descuentoFinal,
+          porcentajeIVA: porcentajeIVAFinal,
+          subtotal: importes.subtotal,
+          importeIVA: importes.importeIVA,
+          totalLinea: importes.total,
+        }
     });
   });
 }
 
 // Elimina un detalle de pedido y devuelve el stock del producto.
-async function eliminar(
-  pedidoId: number,
-  productoId: number
-): Promise<void> {
+async function eliminar(pedidoId: number,productoId: number): Promise<void> {
   await prisma.$transaction(async (tx) => {
 
     await verificarPedidoPendiente(tx, pedidoId);

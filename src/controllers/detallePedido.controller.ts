@@ -9,7 +9,8 @@ const validarCantidad = (cantidad: number) => {
   }
 };
 
-const validarDescuento = (descuento: number) => {
+// Validación de descuento
+const validarDescuento = (descuento: number | undefined) => {
   if (descuento !== undefined && (typeof descuento !== 'number' || descuento < 0 || descuento > 1)) {
     throw new HttpError(400, 'El descuento debe estar entre 0 y 1 (ej: 0.10 = 10%)');
   }
@@ -19,6 +20,12 @@ const validarDescuento = (descuento: number) => {
 const validarPrecio = (precio: number) => {
   if (typeof precio !== 'number' || precio < 0) {
     throw new HttpError(400, 'El precio_unitario debe ser un número mayor o igual a 0');
+  }
+};
+
+const ValidarPorcentajeIVA = (porcentajeIVA: number | undefined) => {
+  if (porcentajeIVA !== undefined && (typeof porcentajeIVA !== 'number' || porcentajeIVA < 0 || porcentajeIVA > 100)) {
+    throw new HttpError(400, 'El porcentaje de IVA debe estar entre 0 y 100 (ej: 21 = 21%)');
   }
 };
 
@@ -53,6 +60,8 @@ const crear = asyncHandler(async (req, res) => {
   const productoId = parseId(req.body.producto_id, 'producto_id');
   validarCantidad(req.body.cantidad);
   validarDescuento(req.body.descuento);
+  ValidarPorcentajeIVA(req.body.porcentajeIVA);
+
   await buscarPedidoOFallar(pedidoId);
   await DetallePedido.crear(pedidoId, { ...req.body, producto_id: productoId });
   res.status(201).json(await DetallePedido.obtener(pedidoId, productoId));
@@ -64,10 +73,14 @@ const actualizar = asyncHandler(async (req, res) => {
   const pedidoId = parseId(req.params.pedidoId, 'pedidoId');
   const productoId = parseId(req.params.productoId, 'productoId');
   requerir(req.body, ['cantidad', 'precio_unitario']);
+
   validarCantidad(req.body.cantidad);
   validarPrecio(req.body.precio_unitario);
   validarDescuento(req.body.descuento);
+  ValidarPorcentajeIVA(req.body.porcentajeIVA);
+  
   await buscarPedidoOFallar(pedidoId);
+  
   await DetallePedido.actualizar(pedidoId, productoId, req.body);
   res.json(await DetallePedido.obtener(pedidoId, productoId));
 });
@@ -76,6 +89,7 @@ const actualizar = asyncHandler(async (req, res) => {
 const eliminar = asyncHandler(async (req, res) => {
   const pedidoId = parseId(req.params.pedidoId, 'pedidoId');
   const productoId = parseId(req.params.productoId, 'productoId');
+
   await buscarPedidoOFallar(pedidoId);
   await DetallePedido.eliminar(pedidoId, productoId);
   res.json({ mensaje: 'Detalle de pedido eliminado correctamente' });

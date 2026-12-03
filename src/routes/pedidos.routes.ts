@@ -1,12 +1,8 @@
 import express from 'express';
 import * as ctrl from '../controllers/pedidos.controller.js';
 import detallePedidoRoutes from './detallePedido.routes.js';
-import {
-  obtenerIDValidator,
-  obtenerPedidoIDValidator,
-  validarCrearPedido,
-  validarActualizarEstadoPedido,
-} from '../validators/pedidos.validator.js';
+import { obtenerIDValidator, obtenerPedidoIDValidator, validarCrearPedido, validarActualizarEstadoPedido} from '../validators/pedidos.validator.js';
+
 const router = express.Router();
 
 router.get('/reportes/clientes', ctrl.reportePorCliente);

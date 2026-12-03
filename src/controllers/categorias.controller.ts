@@ -38,7 +38,6 @@ const eliminar = asyncHandler(async (req, res) => {
   await buscarOFallar(id);
   await Categoria.eliminar(id);
   res.json({ mensaje: 'Categoría eliminada correctamente' });
-
 });
 
 export default { listar, obtener, crear, actualizar, eliminar };

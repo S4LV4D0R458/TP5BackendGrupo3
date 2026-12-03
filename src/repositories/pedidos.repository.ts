@@ -20,6 +20,9 @@ interface DatosPedido {
   cliente_id: number;
   empleado_id: number;
   compania_envio_id: number;
+  fecha_entrega: string;
+  direccion_entrega: string;
+  observaciones?: string;
   costo_envio?: number;
   items: ItemPedido[];
 }
@@ -84,27 +87,45 @@ function presentarPedido(pedido: PedidoCompleto) {
     descuento: Number(item.descuento),
     importe: importeDetalle(item),
   }));
-  const subtotal = detalle.reduce((suma, item) => suma + item.importe, 0);
+
+  const subtotal = detalle.reduce(
+    (suma, item) => suma + item.importe,
+    0,
+  );
 
   return {
     id: pedido.id,
+
     fecha_pedido: pedido.fechaPedido,
     fecha_envio: pedido.fechaEnvio,
+    fecha_entrega: pedido.fechaEntrega,
+
     estado: pedido.estado,
-    costo_envio: Number(pedido.costoEnvio),
+
     cliente_id: pedido.clienteId,
     cliente: [pedido.cliente.nombre, pedido.cliente.apellido ?? '']
       .filter(Boolean)
       .join(' '),
+
     empleado_id: pedido.empleadoId,
     empleado: [pedido.empleado.nombre, pedido.empleado.apellido]
       .filter(Boolean)
       .join(' '),
+
     compania_envio_id: pedido.companiaEnvioId,
     compania_envio: pedido.companiaEnvio.nombre,
+
+    direccion_entrega: pedido.direccionEntrega,
+    observaciones: pedido.observaciones,
+
+    costo_envio: Number(pedido.costoEnvio),
     subtotal,
-    total: subtotal + Number(pedido.costoEnvio),
+    total: Number(pedido.total),
+
     detalle,
+
+    created_at: pedido.createdAt,
+    updated_at: pedido.updatedAt,
   };
 }
 
@@ -153,29 +174,78 @@ async function obtener(id: number) {
 }
 
 // Crea cabecera, reduce existencias y guarda líneas dentro de una única transacción.
+
 async function crear({
   cliente_id,
   empleado_id,
   compania_envio_id,
+  fecha_entrega,
+  direccion_entrega,
+  observaciones,
   costo_envio,
   items,
 }: DatosPedido) {
   return conManejoDeErrores(() =>
     prisma.$transaction(async (tx) => {
-      // Si falla cualquier línea (producto, stock o detalle), la transacción revierte todo.
+
+      // Validaciones iniciales.
+      if (items.length === 0) {
+        throw new HttpError(400, 'El pedido debe contener al menos un producto');
+      }
+
+      if (new Set(items.map(item => item.producto_id)).size !== items.length) {
+        throw new HttpError(400, 'No se permiten productos duplicados');
+      }
+
+      if (
+        items.some(item =>
+          !Number.isInteger(item.cantidad) ||
+          item.cantidad <= 0
+        )
+      ) {
+        throw new HttpError(400, 'Las cantidades deben ser enteros positivos');
+      }
+
+      if (
+        items.some(item =>
+          item.descuento !== undefined &&
+          (!Number.isFinite(item.descuento) ||
+            item.descuento < 0 ||
+            item.descuento > 1)
+        )
+      ) {
+        throw new HttpError(400, 'El descuento debe estar entre 0 y 1');
+      }
+
+      if (costo_envio !== undefined &&
+        (!Number.isFinite(costo_envio) || costo_envio < 0)
+      ) {
+        throw new HttpError(400, 'El costo de envío no puede ser negativo');
+      }
+
+      // Crear cabecera del pedido.
       const pedido = await tx.pedido.create({
         data: {
           clienteId: cliente_id,
           empleadoId: empleado_id,
           companiaEnvioId: compania_envio_id,
-          fechaEnvio: new Date(),
-          costoEnvio: costo_envio ?? 0,
+          fechaEntrega: new Date(fecha_entrega),
+          direccionEntrega: direccion_entrega,
+          ...(observaciones !== undefined && { observaciones }),
+          costoEnvio: new Prisma.Decimal(costo_envio ?? 0),
+          total: 0,
         },
-        select: { id: true },
+        select: {
+          id: true,
+        },
       });
 
+      let subtotal = new Prisma.Decimal(0);
+
+      // Procesar cada producto.
       for (const item of items) {
-        // Solo se venden productos activos; el precio guardado queda fijado al del momento de compra.
+
+        // Buscar producto activo.
         const producto = await tx.producto.findFirst({
           where: {
             id: item.producto_id,
@@ -194,14 +264,19 @@ async function crear({
           );
         }
 
+        // Descontar stock únicamente si existe suficiente disponibilidad.
         const stockActualizado = await tx.producto.updateMany({
           where: {
             id: producto.id,
             activo: true,
-            stock: { gte: item.cantidad },
+            stock: {
+              gte: item.cantidad,
+            },
           },
           data: {
-            stock: { decrement: item.cantidad },
+            stock: {
+              decrement: item.cantidad,
+            },
           },
         });
 
@@ -211,32 +286,62 @@ async function crear({
             `Stock insuficiente para el producto ${item.producto_id}`,
           );
         }
-        
-        // La clave compuesta evita cargar dos veces el mismo producto en un pedido.
+
+        const descuento = new Prisma.Decimal(item.descuento ?? 0);
+
+        // Calcular importe con precisión decimal.
+        const importe = new Prisma.Decimal(producto.precio)
+          .mul(item.cantidad)
+          .mul(new Prisma.Decimal(1).minus(descuento));
+
+        subtotal = subtotal.plus(importe);
+
+        // Guardar detalle del pedido.
         await tx.detallePedido.create({
           data: {
             pedidoId: pedido.id,
             productoId: producto.id,
             cantidad: item.cantidad,
             precioCU: producto.precio,
-            descuento: item.descuento ?? 0,
+            descuento,
           },
         });
       }
 
+      // Calcular total incluyendo envío.
+      const total = subtotal.plus(
+        new Prisma.Decimal(costo_envio ?? 0)
+      );
+
+      // Actualizar total definitivo.
+      await tx.pedido.update({
+        where: {
+          id: pedido.id,
+        },
+        data: {
+          total,
+        },
+      });
+
       return pedido.id;
-    }),
+    })
   );
 }
 
+
 // Actualiza el estado; al pasar a "enviado" registra la fecha actual de envío.
-async function actualizarEstado(id: number, estado: EstadoPedido) {
+async function actualizarEstado(
+  id: number,
+  estado: EstadoPedido,
+) {
   return conManejoDeErrores(async () => {
     await prisma.pedido.update({
       where: { id },
       data: {
         estado,
-        ...(estado === 'enviado' && { fechaEnvio: new Date() }),
+        ...(estado === 'enviado' && {
+          fechaEnvio: new Date(),
+        }),
       },
     });
   });
@@ -331,5 +436,5 @@ export {
   actualizarEstado,
   eliminar,
   reportePorCliente,
-  reportePorEmpleado,
+  reportePorEmpleado
 };

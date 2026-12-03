@@ -4,5 +4,5 @@ export {
   productosDe,
   crear,
   actualizar,
-  eliminar,
-} from '../repositories/proveedores.repository.js';
+  eliminar
+}  from '../repositories/proveedores.repository.js';

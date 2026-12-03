@@ -17,6 +17,9 @@ export const createCategoriasValidator = [
     .isString().withMessage('La imagen debe ser una cadena de texto')
     .isLength({ max: 200 }).withMessage('La imagen no debe superar los 200 caracteres')
     .trim(),
+  body('categoriaPadreId')
+    .optional()
+    .isInt({ gt: 0 }).withMessage('El ID de la categoría padre debe ser un número entero válido'),
   validateRequest
 ];
 

@@ -8,7 +8,12 @@ export const validarCrearDetallePedido = [
     .optional()
     .isFloat({ min: 0, max: 1 })
     .withMessage('El descuento debe estar entre 0 y 1'),
+  body('porcentajeIVA')
+    .optional()
+    .isFloat({ min: 0, max: 100 })
+    .withMessage('El porcentaje de IVA debe estar entre 0 y 100'),
   validateRequest
+
 ];
 
 export const validarActualizarDetallePedido = [
@@ -20,6 +25,10 @@ export const validarActualizarDetallePedido = [
     .optional()
     .isFloat({ min: 0, max: 1 })
     .withMessage('El descuento debe estar entre 0 y 1'),
+  body('porcentajeIVA')
+    .optional()
+    .isFloat({ min: 0, max: 100 })
+    .withMessage('El porcentaje de IVA debe estar entre 0 y 100'),
   validateRequest
 ];
 

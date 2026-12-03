@@ -1,4 +1,3 @@
-import { domainToASCII } from 'node:url';
 import { prisma } from '../config/prisma.js';
 import { Prisma } from '../generated/prisma/client.js';
 import { HttpError } from '../utils/http.js';
@@ -18,22 +17,19 @@ function manejarErrorPrisma(e: unknown): never {
   
 // Borra el registro indicado; la base rechaza el borrado si existen referencias obligatorias.
   if (e instanceof Prisma.PrismaClientKnownRequestError) {
-    if (e.code === 'P2025') { // No existe
-      throw new HttpError(404, 'Compañía de envío no encontrada');
-    }
+    switch (e.code) {
+      case 'P2025':
+        throw new HttpError(404, 'Compañía de envío no encontrada');
 
-    if (e.code === 'P2002') { // Restricción única
-      throw new HttpError(409, 'Ese dato ya está registrado');
-    }
+      case 'P2002':
+        throw new HttpError(409, 'Ese dato ya está registrado');
 
-    if (e.code === 'P2003' || e.code === 'P2014') { // Restricción de clave foránea y violación de una relación obligatoria
-      throw new HttpError(
-        409,
-        'No se puede eliminar la compañía porque está asociada a uno o más pedidos',
-      );
-    }
+      // Restricción de clave foránea y violación de una relación obligatoria
+      case 'P2003':
+      case 'P2014':
+        throw new HttpError(409, 'No se puede eliminar la compañía porque tiene registros asociados');
   }
-
+  }
   throw new HttpError(500, 'Error al procesar la compañía de envío');
 }
 
@@ -88,9 +84,9 @@ async function obtener(id: number) {
     }
 
     return compania;
-  } catch (e) {
-    if (e instanceof HttpError) throw e;
-    manejarErrorPrisma(e);
+  } catch (error) {
+    if (error instanceof HttpError) throw error;
+    manejarErrorPrisma(error);
   }
 }
 

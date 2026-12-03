@@ -1,4 +1,9 @@
+
 import { prisma } from '../config/prisma.js';
+
+// ===============================
+// INTERFACES
+// ===============================
 
 interface FiltrosProveedor {
   ciudad?: unknown;
@@ -12,8 +17,21 @@ interface DatosProveedor {
   email: string;
   direccion: string;
   ciudad: string;
-  activo: boolean;
+  activo?: boolean;
+
+  cuit: string;
+  provincia: string;
+  pais: string;
+  codigoPostal: string;
+  notas?: string | null;
+  plazoEntrega: number;
+  diasEntrega: number;
+  condicionFiscal?: string;
 }
+
+// ===============================
+// SELECT
+// ===============================
 
 const seleccionarProveedor = {
   id: true,
@@ -24,19 +42,59 @@ const seleccionarProveedor = {
   direccion: true,
   ciudad: true,
   activo: true,
+  cuit: true,
+  provincia: true,
+  pais: true,
+  codigoPostal: true,
+  notas: true,
+  plazoEntrega: true,
+  diasEntrega: true,
+  condicionFiscal: true,
+  createdAt: true,
+  updatedAt: true
 } as const;
 
-// Lista proveedores con cantidad de productos y valor de su stock.
+// ===============================
+// FUNCIONES AUXILIARES
+// ===============================
+
+// Calcula las estadísticas del proveedor.
+function calcularEstadisticas(productos: {
+  precio: unknown;
+  stock: number;
+}[]) {
+  return {
+    cantidad_productos: productos.length,
+    valor_stock: productos.reduce(
+      (suma, producto) =>
+        suma + producto.stock * Number(producto.precio),
+      0
+    )
+  };
+}
+
+// ===============================
+// LISTAR
+// ===============================
+
 async function listar({ ciudad, q }: FiltrosProveedor = {}) {
   const proveedores = await prisma.proveedor.findMany({
     where: {
+      deletedAt: null,
+
       ...(typeof ciudad === 'string' && ciudad.trim() !== ''
         ? { ciudad }
         : {}),
+
       ...(typeof q === 'string' && q.trim() !== ''
-        ? { nombre: { contains: q.trim() } }
+        ? {
+            nombre: {
+              contains: q.trim()
+            }
+          }
         : {})
     },
+
     select: {
       ...seleccionarProveedor,
       productos: {
@@ -46,55 +104,78 @@ async function listar({ ciudad, q }: FiltrosProveedor = {}) {
         }
       }
     },
-    orderBy: { nombre: 'asc' }
+
+    orderBy: {
+      nombre: 'asc'
+    }
   });
 
   return proveedores.map(({ productos, ...proveedor }) => ({
     ...proveedor,
-    cantidad_productos: productos.length,
-    valor_stock: productos.reduce(
-      (suma, producto) =>
-        suma + producto.stock * Number(producto.precio),
-      0
-    )
+    ...calcularEstadisticas(productos)
   }));
 }
 
-// Obtiene un proveedor por ID, con sus estadísticas.
+// ===============================
+// OBTENER POR ID
+// ===============================
+
 async function obtener(id: number) {
-  const proveedor = await prisma.proveedor.findUnique({
-    where: { id },select: {
+  const proveedor = await prisma.proveedor.findFirst({
+    where: {
+      id,
+      deletedAt: null
+    },
+
+    select: {
       ...seleccionarProveedor,
-      productos: { select: {
+      productos: {
+        select: {
           precio: true,
           stock: true
-      }}}
+        }
+      }
+    }
   });
 
   if (!proveedor) return null;
 
   const { productos, ...datos } = proveedor;
 
-  return {...datos,cantidad_productos: productos.length, valor_stock: productos.reduce((suma, producto) =>
-        suma + producto.stock * Number(producto.precio),
-      0
-    )};
+  return {
+    ...datos,
+    ...calcularEstadisticas(productos)
+  };
 }
 
-// Lista los productos asociados a un proveedor.
+// ===============================
+// PRODUCTOS DE UN PROVEEDOR
+// ===============================
+
 async function productosDe(id: number) {
   return prisma.producto.findMany({
-    where: { proveedorId: id },
+    where: {
+      proveedorId: id,
+      proveedor: {
+        deletedAt: null
+      }
+    },
+
     select: {
       id: true,
       nombre: true,
       precio: true,
       stock: true,
       categoria: {
-        select: { nombre: true }
+        select: {
+          nombre: true
+        }
       }
     },
-    orderBy: { nombre: 'asc' }
+
+    orderBy: {
+      nombre: 'asc'
+    }
   }).then((productos) =>
     productos.map(({ categoria, ...producto }) => ({
       ...producto,
@@ -104,48 +185,89 @@ async function productosDe(id: number) {
   );
 }
 
-// Crea un proveedor y devuelve su ID.
+// ===============================
+// CREAR
+// ===============================
+
 async function crear(datos: DatosProveedor) {
   const proveedor = await prisma.proveedor.create({
     data: {
-      nombre: datos.nombre,
-      contacto: datos.contacto,
-      telefono: datos.telefono,
-      email: datos.email,
-      direccion: datos.direccion,
-      ciudad: datos.ciudad,
-      ...(datos.activo !== undefined && { activo: datos.activo })
+      ...datos
     },
-    select: { id: true }
+
+    select: {
+      id: true
+    }
   });
 
   return proveedor.id;
 }
 
-// Actualización completa.
-async function actualizar(id: number, datos: DatosProveedor) {
-  await prisma.proveedor.update({
-    where: { id },
+// ===============================
+// ACTUALIZAR
+// ===============================
+
+async function actualizar(id: number, datos: Partial<DatosProveedor>) {
+  await prisma.proveedor.updateMany({
+    where: {
+      id,
+      deletedAt: null
+    },
+
     data: {
-      nombre: datos.nombre,
-      contacto: datos.contacto ?? null,
-      telefono: datos.telefono ?? null,
-      email: datos.email ?? null,
-      direccion: datos.direccion ?? null,
-      ciudad: datos.ciudad ?? null,
-      activo: datos.activo ?? true
+      ...(datos.nombre !== undefined && { nombre: datos.nombre }),
+      ...(datos.contacto !== undefined && { contacto: datos.contacto }),
+      ...(datos.telefono !== undefined && { telefono: datos.telefono }),
+      ...(datos.email !== undefined && { email: datos.email }),
+      ...(datos.direccion !== undefined && { direccion: datos.direccion }),
+      ...(datos.ciudad !== undefined && { ciudad: datos.ciudad }),
+      ...(datos.activo !== undefined && { activo: datos.activo }),
+
+      ...(datos.cuit !== undefined && { cuit: datos.cuit }),
+      ...(datos.provincia !== undefined && { provincia: datos.provincia }),
+      ...(datos.pais !== undefined && { pais: datos.pais }),
+      ...(datos.codigoPostal !== undefined && {
+        codigoPostal: datos.codigoPostal
+      }),
+      ...(datos.notas !== undefined && { notas: datos.notas }),
+      ...(datos.plazoEntrega !== undefined && {
+        plazoEntrega: datos.plazoEntrega
+      }),
+      ...(datos.diasEntrega !== undefined && {
+        diasEntrega: datos.diasEntrega
+      }),
+      ...(datos.condicionFiscal !== undefined && {
+        condicionFiscal: datos.condicionFiscal
+      })
     }
   });
 
   return obtener(id);
 }
 
-// Elimina un proveedor.
+// ===============================
+// ELIMINAR (SOFT DELETE)
+// ===============================
+
 async function eliminar(id: number) {
-  await prisma.proveedor.delete({
-    where: { id }
+  const resultado = await prisma.proveedor.updateMany({
+    where: {
+      id,
+      deletedAt: null
+    },
+
+    data: {
+      deletedAt: new Date(),
+      activo: false
+    }
   });
+
+  return resultado.count > 0;
 }
+
+// ===============================
+// EXPORTACIONES
+// ===============================
 
 export {
   listar,

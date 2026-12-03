@@ -5,5 +5,5 @@ export {
   actualizarEstado,
   eliminar,
   reportePorCliente,
-  reportePorEmpleado,
+  reportePorEmpleado
 } from '../repositories/pedidos.repository.js';

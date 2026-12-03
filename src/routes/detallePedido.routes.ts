@@ -1,10 +1,6 @@
 import express from 'express';
 import * as ctrl from '../controllers/detallePedido.controller.js';
-import {
-  validarCrearDetallePedido,
-  validarActualizarDetallePedido,
-  obtenerProductoIDValidator,
-} from '../validators/detallePedido.validator.js';
+import { validarCrearDetallePedido, validarActualizarDetallePedido, obtenerProductoIDValidator } from '../validators/detallePedido.validator.js';
 
 const router = express.Router({ mergeParams: true });
 

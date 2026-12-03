@@ -7,17 +7,31 @@ interface DatosEmpleado {
   cargo: string;
   email: string;
   telefono: string;
-  fecha_ingreso?: Date | string | null;
+  DNI: string;
+  direccion: string;
+  provincia: string;
+  salario?: number | string;
+  edad: number;
+  cuil: string;
+  fecha_ingreso: Date | string;
+  activo?: boolean;
 }
 
 // Interfaz para actualizar parcialmente los datos de un empleado
 export interface DatosEmpleadoParcial {
   nombre?: string;
   apellido?: string;
-  cargo?: string | null;
-  email?: string | null;
-  telefono?: string | null;
-  fecha_ingreso?: Date | string | null;
+  cargo?: string;
+  email?: string;
+  telefono?: string;
+  DNI?: string;
+  direccion?: string;
+  provincia?: string;
+  salario?: number | string;
+  edad?: number;
+  cuil?: string;
+  fecha_ingreso?: Date | string;
+  activo?: boolean;
 }
 
 // Selección de campos de empleado para las consultas
@@ -28,18 +42,36 @@ const seleccionEmpleado = {
   cargo: true,
   email: true,
   telefono: true,
-  fechaIngreso: true
+  DNI: true,
+  direccion: true,
+  provincia: true,
+  salario: true,
+  edad: true,
+  cuil: true,
+  fechaIngreso: true,
+  activo: true,
+  createdAt: true,
+  updatedAt: true,
 } as const;
 
 // Convierte los datos de un empleado a un formato adecuado para la API
 function presentarEmpleado(empleado: {
   id: number;
   nombre: string;
-  apellido: string | null;
-  cargo: string | null;
-  email: string | null;
-  telefono: string | null;
-  fechaIngreso: Date | null;
+  apellido: string;
+  cargo: string;
+  email: string;
+  telefono: string;
+  DNI: string;
+  direccion: string;
+  provincia: string;
+  salario: { toString(): string };
+  edad: number;
+  cuil: string;
+  fechaIngreso: Date;
+  activo: boolean;
+  createdAt: Date;
+  updatedAt: Date;
 }) {
   return {
     id: empleado.id,
@@ -48,25 +80,36 @@ function presentarEmpleado(empleado: {
     cargo: empleado.cargo,
     email: empleado.email,
     telefono: empleado.telefono,
-    fecha_ingreso: empleado.fechaIngreso?.toISOString().slice(0, 10) ?? null
+    DNI: empleado.DNI,
+    direccion: empleado.direccion,
+    provincia: empleado.provincia,
+    salario: empleado.salario.toString(),
+    edad: empleado.edad,
+    cuil: empleado.cuil,
+    fecha_ingreso: empleado.fechaIngreso.toISOString().slice(0, 10),
+    activo: empleado.activo,
+    created_at: empleado.createdAt,
+    updated_at: empleado.updatedAt,
   };
 }
 
-// Lista empleados por apellido y nombre.
+// Lista empleados activos y no eliminados
 async function listar() {
   const empleados = await prisma.empleado.findMany({
+    where: { deletedAt: null },
     select: seleccionEmpleado,
-    orderBy: [{ apellido: 'asc' }, { nombre: 'asc' }],
+    orderBy: [{ apellido: 'asc', nombre: 'asc' }]
   });
   return empleados.map(presentarEmpleado);
 }
 
 // Busca un empleado por ID; devuelve undefined si no existe.
 async function obtener(id: number) {
-  const empleado = await prisma.empleado.findUnique({
-    where: { id },
-    select: seleccionEmpleado,
+  const empleado = await prisma.empleado.findFirst({
+    where: { id, deletedAt: null },
+    select: seleccionEmpleado
   });
+
   return empleado ? presentarEmpleado(empleado) : undefined;
 }
 
@@ -74,30 +117,45 @@ async function obtener(id: number) {
 async function crear(datos: DatosEmpleado) {
   const empleado = await prisma.empleado.create({
     data: {
-      nombre: datos.nombre,
+     nombre: datos.nombre,
       apellido: datos.apellido,
       cargo: datos.cargo,
       email: datos.email,
       telefono: datos.telefono,
-      fechaIngreso: datos.fecha_ingreso ? new Date(datos.fecha_ingreso) : null,
+      DNI: datos.DNI,
+      direccion: datos.direccion,
+      provincia: datos.provincia,
+      salario: datos.salario ?? 0,
+      edad: datos.edad,
+      cuil: datos.cuil,
+      fechaIngreso: new Date(datos.fecha_ingreso),
+      activo: datos.activo ?? true
     },
-    select: { id: true },
+    select: { id: true }
   });
+
   return empleado.id;
 }
 // Reemplaza los datos del empleado y devuelve la representación pública.
 async function actualizar(id: number, datos: DatosEmpleado) {
   const empleado = await prisma.empleado.update({
-    where: { id },
+    where: { id, deletedAt: null },
     data: {
       nombre: datos.nombre,
       apellido: datos.apellido,
       cargo: datos.cargo,
-      email: datos.email ?? null,
-      telefono: datos.telefono ?? null,
-      fechaIngreso: datos.fecha_ingreso ? new Date(datos.fecha_ingreso) : null,
+      email: datos.email,
+      telefono: datos.telefono,
+      DNI: datos.DNI,
+      direccion: datos.direccion,
+      provincia: datos.provincia,
+      salario: datos.salario ?? 0,
+      edad: datos.edad,
+      cuil: datos.cuil,
+      fechaIngreso: new Date(datos.fecha_ingreso),
+      activo: datos.activo ?? true
     },
-    select: seleccionEmpleado,
+    select: seleccionEmpleado
   });
   return presentarEmpleado(empleado);
 }
@@ -107,10 +165,17 @@ async function actualizarParcial(id: number, datos: DatosEmpleadoParcial) {
   const data: {
     nombre?: string;
     apellido?: string;
-    cargo?: string | null;
-    email?: string | null;
-    telefono?: string | null;
-    fechaIngreso?: Date | null;
+    cargo?: string;
+    email?: string;
+    telefono?: string;
+    DNI?: string;
+    direccion?: string;
+    provincia?: string;
+    salario?: number | string;
+    edad?: number;
+    cuil?: string;
+    fechaIngreso?: Date;
+    activo?: boolean;
   } = {};
 
   if (datos.nombre !== undefined) data.nombre = datos.nombre;
@@ -118,19 +183,31 @@ async function actualizarParcial(id: number, datos: DatosEmpleadoParcial) {
   if (datos.cargo !== undefined) data.cargo = datos.cargo;
   if (datos.email !== undefined) data.email = datos.email;
   if (datos.telefono !== undefined) data.telefono = datos.telefono;
+  if (datos.DNI !== undefined) data.DNI = datos.DNI;
+  if (datos.direccion !== undefined) data.direccion = datos.direccion;
+  if (datos.provincia !== undefined) data.provincia = datos.provincia;
+  if (datos.salario !== undefined) data.salario = datos.salario;
+  if (datos.edad !== undefined) data.edad = datos.edad;
+  if (datos.cuil !== undefined) data.cuil = datos.cuil;
+  if (datos.activo !== undefined) data.activo = datos.activo;
+
   if (datos.fecha_ingreso !== undefined) {
-    data.fechaIngreso =
-      datos.fecha_ingreso === null || datos.fecha_ingreso === ''
-        ? null
-        : new Date(datos.fecha_ingreso);
+    data.fechaIngreso = new Date(datos.fecha_ingreso);
   }
 
   const empleado = await prisma.empleado.update({
-    where: { id },
-    data,
-    select: seleccionEmpleado,
+    where: { id, deletedAt: null }, data, select: seleccionEmpleado,
   });
+
   return presentarEmpleado(empleado);
+}
+
+// Comprueba si el empleado tiene pedidos asociados
+async function tienePedidos(id: number) {
+  const cantidad = await prisma.pedido.count({
+    where: { empleadoId: id },
+  });
+  return cantidad > 0;
 }
 
 // Verifica si un empleado tiene ventas asociadas; devuelve true o false
@@ -146,4 +223,4 @@ async function eliminar(id: number) {
   await prisma.empleado.delete({ where: { id } });
 }
 
-export { listar, obtener, crear, actualizar, actualizarParcial, tieneVentas, eliminar };
+export { listar, obtener, crear, actualizar, actualizarParcial, tienePedidos, tieneVentas, eliminar};

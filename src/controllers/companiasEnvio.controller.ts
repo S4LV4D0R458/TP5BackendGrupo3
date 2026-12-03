@@ -1,6 +1,18 @@
 import * as CompaniaEnvio from '../models/companiasEnvio.model.js';
 import { HttpError, asyncHandler, parseId, requerir } from '../utils/http.js';
 
+// Campos olbigatorios para crear o actualizar compañía
+const CAMPOS_OBLIGATORIOS = [
+  'nombre', 
+  'codigoPostal',
+  'razonSocial',
+  'telefono',
+  'email',
+  'ciudad',
+  'direccion',
+  'imagen'
+];
+
 // Validación de datos de la compañía de envío
 const buscarOFallar = async (id: number) => {
   const compania = await CompaniaEnvio.obtener(id);
@@ -15,12 +27,13 @@ const listar = asyncHandler(async (req, res) => {
 
 // GET por ID: comprueba que exista antes de responder.
 const obtener = asyncHandler(async (req, res) => {
-  res.json(await buscarOFallar(parseId(req.params.id)));
+  const id = parseId(req.params.id);
+  res.json(await buscarOFallar(id));
 });
 
 // POST: crea una compañía y devuelve el registro mediante su ID recién asignado.
 const crear = asyncHandler(async (req, res) => {
-  requerir(req.body, ['nombre']);
+  requerir(req.body, CAMPOS_OBLIGATORIOS);
   const id = await CompaniaEnvio.crear(req.body);
   res.status(201).json(await CompaniaEnvio.obtener(id));
 });
@@ -28,7 +41,7 @@ const crear = asyncHandler(async (req, res) => {
 // PUT: exige el nombre, valida existencia y actualiza el registro.
 const actualizar = asyncHandler(async (req, res) => {
   const id = parseId(req.params.id);
-  requerir(req.body, ['nombre']);
+  requerir(req.body, CAMPOS_OBLIGATORIOS);
   await buscarOFallar(id);
   await CompaniaEnvio.actualizar(id, req.body);
   res.json(await CompaniaEnvio.obtener(id));

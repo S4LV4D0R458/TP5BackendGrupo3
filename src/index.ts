@@ -11,6 +11,7 @@ import clientesRoutes from './routes/clientes.routes.js';
 import empleadosRoutes from './routes/empleados.routes.js';
 import companiasEnvioRoutes from './routes/companiasEnvio.routes.js';
 import reportesRoutes from './routes/reportes.routes.js';
+import impuestoRoutes from './routes/impuesto.routes.js';
 
 
 const app = express();
@@ -29,7 +30,7 @@ app.use('/api/clientes', clientesRoutes);
 app.use('/api/empleados', empleadosRoutes);
 app.use('/api/companias-envio', companiasEnvioRoutes);
 app.use('/api/reportes', reportesRoutes);
-
+app.use('/api/impuestos', impuestoRoutes);
 
 app.use(noEncontrada);
 app.use(errorHandler); // siempre al final
