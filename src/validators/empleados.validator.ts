@@ -59,8 +59,8 @@ export const validarEmpleado = [
 
     body('edad')
         .notEmpty().withMessage('La edad es obligatoria')
-        .isInt({ min: 1 })
-        .withMessage('La edad debe ser un número entero positivo'),
+        .isInt({ min: 18 })
+        .withMessage('La edad debe ser mayor o igual a 18 años'),
 
     body('cuil')
         .notEmpty().withMessage('El CUIL es obligatorio')
@@ -143,8 +143,8 @@ export const validarEmpleadoParcial = [
 
     body('edad')
         .optional()
-        .isInt({ min: 1 })
-        .withMessage('La edad debe ser un número entero positivo'),
+        .isInt({ min: 18 })
+        .withMessage('La edad debe ser mayor o igual a 18 años'),
 
     body('cuil')
         .optional()

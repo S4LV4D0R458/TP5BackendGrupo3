@@ -131,8 +131,12 @@ function validarDatos(
         'La edad debe ser un número entero positivo',
       );
     }
-  }
 
+    if (datos.edad < 18) {
+      throw new HttpError(400, 'La edad debe ser mayor o igual a 18 años');
+    }
+  }
+  
   // Valida el salario.
   if (datos.salario !== undefined) {
     const salario = String(datos.salario);
