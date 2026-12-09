@@ -369,7 +369,7 @@ model lote {
 // Modelo a registrar una venta
 model Venta {
   id              Int         @id @default(autoincrement())
-  numVenta        String      @db.VarChar(150)
+  numVenta        String      @unique @db.VarChar(150)
   clienteId       Int
   empleadoId      Int
   fecha           DateTime    @default(now()) @db.DateTime(3)
@@ -379,6 +379,10 @@ model Venta {
   total           Decimal     @db.Decimal(12, 2)
   estado          EstadoVenta @default(pendiente)
   tipoComprobante String      @default("Factura") @map("tipo_comprobante") @db.VarChar(30)
+
+  // Soft Delete
+  eliminado       Boolean     @default(false)
+  deletedAt       DateTime?
 
   cliente  Cliente  @relation(fields: [clienteId], references: [id])
   empleado Empleado @relation(fields: [empleadoId], references: [id])
