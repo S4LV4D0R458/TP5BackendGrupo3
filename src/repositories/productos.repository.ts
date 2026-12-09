@@ -202,7 +202,8 @@ async function obtener(id: number) {
       include: incluirRelaciones,
     });
 
-    return producto ? presentarProducto(producto) : undefined;
+    if (!producto) throw new HttpError(404,"Producto no encontrado");
+    return presentarProducto(producto);
   });
 }
 
