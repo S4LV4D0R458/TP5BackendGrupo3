@@ -1,5 +1,6 @@
 export {
     listar,
+    listarVencidos,
     obtener,
     obtenerPorProducto,
     obtenerPorNumero,

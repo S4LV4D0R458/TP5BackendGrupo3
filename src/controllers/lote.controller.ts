@@ -213,19 +213,28 @@ const actualizar = asyncHandler(async (req, res) => {
     });
 });
 
-// Eliminar un lote
+// Eliminar un lote cuando el producto se vence
 const eliminar = asyncHandler(async (req, res) => {
     const id = parseId(req.params.id, 'id');
 
     await Lote.eliminar(id);
 
+    res.status(200).json({ mensaje: 'Lote eliminado correctamente y vencido'});
+});
+
+const listarVencidos = asyncHandler(async (req, res) => {
+    const lotes = await Lote.listarVencidos();
+
     res.status(200).json({
-        mensaje: 'Lote eliminado correctamente'
+        mensaje: 'Productos vencidos obtenidos correctamente',
+        total: lotes.length,
+        datos: lotes
     });
 });
 
 export {
     listar,
+    listarVencidos,
     obtener,
     obtenerPorProducto,
     obtenerPorNumero,

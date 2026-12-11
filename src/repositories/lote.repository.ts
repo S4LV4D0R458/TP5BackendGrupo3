@@ -215,27 +215,82 @@ async function actualizar(id: number, datos: DatosActualizarLote) {
     }
 }
 
-// Eliminar un lote (Hard Delete)
+// Eliminar un lote únicamente si está vencido
 async function eliminar(id: number) {
     try {
         const lote = await prisma.lote.findUnique({
             where: { id }
         });
 
-        if (!lote) throw new HttpError(404, "Lote no encontrado");
+        if (!lote) {
+            throw new HttpError(404, "Lote no encontrado");
+        }
+
+        const fechaActual = new Date();
+        fechaActual.setHours(0, 0, 0, 0);
+
+        const fechaVencimiento = new Date(lote.fechaVencimiento);
+        fechaVencimiento.setHours(0, 0, 0, 0);
+
+        // Verificar si el lote está vencido
+        if (fechaVencimiento >= fechaActual) {
+            throw new HttpError(
+                400,
+                "No se puede eliminar el lote porque el producto todavía no está vencido"
+            );
+        }
 
         await prisma.lote.delete({
             where: { id }
         });
 
+        return {
+            mensaje: "Lote vencido eliminado correctamente"
+        };
+
     } catch (error) {
         if (error instanceof HttpError) throw error;
+
         throw new HttpError(500, "No se pudo eliminar el lote");
+    }
+}
+
+
+// Listar lotes de productos vencidos
+async function listarVencidos() {
+    try {
+        const fechaActual = new Date();
+        fechaActual.setHours(0, 0, 0, 0);
+
+        const lotes = await prisma.lote.findMany({
+            where: {
+                fechaVencimiento: {
+                    lt: fechaActual
+                }
+            },
+            include: {
+                producto: true
+            },
+            orderBy: {
+                fechaVencimiento: 'asc'
+            }
+        });
+
+        return lotes;
+
+    } catch (error) {
+        if (error instanceof HttpError) throw error;
+
+        throw new HttpError(
+            500,
+            "Error al obtener los lotes vencidos"
+        );
     }
 }
 
 export {
     listar,
+    listarVencidos,
     obtener,
     obtenerPorProducto,
     obtenerPorNumero,

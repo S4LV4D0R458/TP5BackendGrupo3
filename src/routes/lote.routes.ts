@@ -19,6 +19,9 @@ router.get('/', ctrl.listar);
 // Obtener proximos a vencer
 router.get('/proximos-vencer', obtenerProximosAVencerValidator, ctrl.obtenerProximosAVencer);
 
+// Lista de productos vencidos
+router.get('/vencidos', ctrl.listarVencidos);
+
 // Lotes asociados a un producto
 router.get('/producto/:productoId', obtenerProductoValidator, ctrl.obtenerPorProducto);
 
@@ -34,7 +37,7 @@ router.post('/', createLoteValidator, ctrl.crear);
 // Actualizar un lote
 router.put('/:id', obtenerIDLoteValidator, updateLoteValidator, ctrl.actualizar);
 
-// Eliminar un lote (Hard Delete).
+// Eliminar un lote (Vencido).
 router.delete('/:id', obtenerIDLoteValidator, ctrl.eliminar);
 
 export default router;

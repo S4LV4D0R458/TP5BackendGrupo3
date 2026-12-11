@@ -13,7 +13,6 @@ import companiasEnvioRoutes from './routes/companiasEnvio.routes.js';
 import reportesRoutes from './routes/reportes.routes.js';
 import impuestoRoutes from './routes/impuesto.routes.js';
 
-
 const app = express();
 const PORT = process.env.PORT || 3000;
 
