@@ -1,35 +1,63 @@
-import { body, param } from 'express-validator';
-import { validateRequest } from '../middlewares/validateRequest.js';
 
-export const validarCrearPedido = [
-  body('cliente_id').isInt({ min: 1 }).withMessage('El ID del cliente debe ser positivo'),
-  body('empleado_id').isInt({ min: 1 }).withMessage('El ID del empleado debe ser positivo'),
-  body('compania_envio_id').isInt({ min: 1 }).withMessage('El ID de la compañía debe ser positivo'),
-  body('items').isArray({ min: 1 }).withMessage('items debe contener al menos un producto'),
-  body('items.*.producto_id').isInt({ min: 1 }).withMessage('El ID del producto debe ser positivo'),
-  body('items.*.cantidad').isInt({ min: 1 }).withMessage('La cantidad debe ser un entero mayor a 0'),
-  body('items.*.descuento')
-    .optional()
-    .isFloat({ min: 0, max: 1 })
-    .withMessage('El descuento debe estar entre 0 y 1'),
-  validateRequest
-];
+import express from 'express';
+import * as ctrl from '../controllers/envios.controller.js';
 
-export const validarActualizarEstadoPedido = [
-  body('estado')
-    .isIn(['pendiente', 'enviado', 'entregado', 'cancelado'])
-    .withMessage('El estado del pedido no es válido'),
-  validateRequest
-];
+import {
+    validarCrearEnvio,
+    validarActualizarEnvio,
+    obtenerIDValidator,
+    obtenerPedidoIDValidator
+} from '../validators/envios.validator.js';
 
-export const obtenerIDValidator = [
-  param('id')
-    .isInt({ gt: 0 }).withMessage('El ID en la URL debe ser un número entero válido'),
-  validateRequest
-];
+const router = express.Router();
 
-export const obtenerPedidoIDValidator = [
-  param('pedidoId')
-    .isInt({ gt: 0 }).withMessage('El ID del pedido debe ser un entero positivo'),
-  validateRequest
-];
+
+// Listar todos los envíos
+router.get(
+    '/',
+    ctrl.listar
+);
+
+
+// Obtener envíos asociados a un pedido
+router.get(
+    '/pedido/:pedidoId',
+    obtenerPedidoIDValidator,
+    ctrl.obtenerPorPedido
+);
+
+
+// Obtener un envío por ID
+router.get(
+    '/:id',
+    obtenerIDValidator,
+    ctrl.obtener
+);
+
+
+// Crear un envío
+router.post(
+    '/',
+    validarCrearEnvio,
+    ctrl.crear
+);
+
+
+// Actualizar un envío
+router.put(
+    '/:id',
+    obtenerIDValidator,
+    validarActualizarEnvio,
+    ctrl.actualizar
+);
+
+
+// Eliminar un envío
+router.delete(
+    '/:id',
+    obtenerIDValidator,
+    ctrl.eliminar
+);
+
+
+export default router;

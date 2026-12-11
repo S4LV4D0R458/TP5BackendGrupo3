@@ -4,7 +4,7 @@ import { EstadoPedido } from '../generated/prisma/client.js';
 import { validateRequest } from '../middlewares/validateRequest.js';
 
 // Validación para crear un envío.
-export const validarCrearEnvio = [
+const validarCrearEnvio = [
   body('pedidoId')
     .isInt({ min: 1 })
     .withMessage('El ID del pedido debe ser un entero positivo'),
@@ -22,7 +22,7 @@ export const validarCrearEnvio = [
 ];
 
 // Validación para actualizar un envío.
-export const validarActualizarEnvio = [
+const validarActualizarEnvio = [
   body('pedidoId')
     .isInt({ min: 1 })
     .withMessage('El ID del pedido debe ser un entero positivo'),
@@ -40,7 +40,7 @@ export const validarActualizarEnvio = [
 ];
 
 // Validación del ID del envío en la URL.
-export const obtenerIDValidator = [
+const obtenerIDValidator = [
   param('id')
     .isInt({ gt: 0 })
     .withMessage('El ID del envío debe ser un número entero positivo'),
@@ -49,10 +49,12 @@ export const obtenerIDValidator = [
 ];
 
 // Validación del ID del pedido en la URL.
-export const obtenerPedidoIDValidator = [
+const obtenerPedidoIDValidator = [
   param('pedidoId')
     .isInt({ gt: 0 })
     .withMessage('El ID del pedido debe ser un entero positivo'),
 
   validateRequest
 ];
+
+export { validarCrearEnvio, validarActualizarEnvio, obtenerIDValidator, obtenerPedidoIDValidator };

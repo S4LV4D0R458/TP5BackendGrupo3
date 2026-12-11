@@ -12,6 +12,17 @@ import empleadosRoutes from './routes/empleados.routes.js';
 import companiasEnvioRoutes from './routes/companiasEnvio.routes.js';
 import reportesRoutes from './routes/reportes.routes.js';
 import impuestoRoutes from './routes/impuesto.routes.js';
+import sucursalesRoutes from './routes/sucursales.routes.js';
+import movimientoSucursalesRoutes from './routes/movimientoSucursal.routes.js';
+import inventarioRoutes from './routes/inventario.routes.js';
+import facturaRoutes from './routes/facturas.routes.js';
+import detallePedidoRoutes from './routes/detallePedido.routes.js';
+import reembolsoRoutes from './routes/reembolso.routes.js';
+import stockRoutes from './routes/stock.routes.js';
+import enviosRoutes from './routes/envios.routes.js';
+import unidadMedidaRoutes from './routes/unidadMedida.routes.js';
+import ventaRoutes from './routes/venta.routes.js';
+import loteRoutes from './routes/lote.routes.js';
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -30,6 +41,17 @@ app.use('/api/empleados', empleadosRoutes);
 app.use('/api/companias-envio', companiasEnvioRoutes);
 app.use('/api/reportes', reportesRoutes);
 app.use('/api/impuestos', impuestoRoutes);
+app.use('/api/sucursales', sucursalesRoutes);
+app.use('/api/movimiento_sucursales', movimientoSucursalesRoutes);
+app.use('/api/inventario', inventarioRoutes);
+app.use('/api/factura', facturaRoutes);
+app.use('/api/detalle_pedido', detallePedidoRoutes);
+app.use('/api/reembolso', reembolsoRoutes);
+app.use('/api/stcok', stockRoutes);
+app.use('/api/envios', enviosRoutes);
+app.use('/api/unidad_medida', unidadMedidaRoutes);
+app.use('/api/ventas', ventaRoutes);
+app.use('/api/lote', loteRoutes);
 
 app.use(noEncontrada);
 app.use(errorHandler); // siempre al final
