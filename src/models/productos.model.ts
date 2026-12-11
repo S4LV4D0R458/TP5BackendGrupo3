@@ -1,10 +1,15 @@
 export {
-  listar,
-  obtener,
-  stockBajo,
-  resumenPorCategoria,
-  crear,
-  actualizar,
-  eliminar,
+    listar,
+    obtener,
+    obtenerPorCodigo,
+    obtenerPorCategoria,
+    obtenerPorProveedor,
+    obtenerPorMarca,
+    obtenerPorEstado,
+    crear,
+    actualizar,
+    modificarStock,
+    desactivar,
+    activar,
+    eliminar
 } from '../repositories/productos.repository.js';
-export type { DatosProducto } from '../repositories/productos.repository.js';

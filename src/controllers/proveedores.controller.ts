@@ -1,273 +1,236 @@
-
-// controllers/proveedores.controller.ts
-
 import * as Proveedor from '../models/proveedores.model.js';
-import {
-  HttpError,
-  asyncHandler,
-  parseId,
-  requerir
-} from '../utils/http.js';
+import { HttpError, asyncHandler, parseId, requerir } from '../utils/http.js';
 
-// ===============================
-// CAMPOS PERMITIDOS
-// ===============================
-
-const CAMPOS_PERMITIDOS = [
-  'nombre',
-  'contacto',
-  'telefono',
-  'email',
-  'direccion',
-  'ciudad',
-  'activo',
-  'cuit',
-  'provincia',
-  'pais',
-  'codigoPostal',
-  'notas',
-  'plazoEntrega',
-  'diasEntrega',
-  'condicionFiscal'
-];
-
-const CAMPOS_TEXTO = [
-  'nombre',
-  'contacto',
-  'telefono',
-  'email',
-  'direccion',
-  'ciudad',
-  'cuit',
-  'provincia',
-  'pais',
-  'codigoPostal',
-  'condicionFiscal'
-];
-
-const CAMPOS_NUMERICOS = [
-  'plazoEntrega',
-  'diasEntrega'
-];
-
-// Campos obligatorios al crear un proveedor.
-const CAMPOS_REQUERIDOS = [
-  'nombre',
-  'contacto',
-  'telefono',
-  'email',
-  'direccion',
-  'ciudad',
-  'cuit',
-  'provincia',
-  'pais',
-  'codigoPostal',
-  'plazoEntrega',
-  'diasEntrega'
-];
-
-// ===============================
-// BUSCAR O FALLAR
-// ===============================
-
-const buscarOFallar = async (id: number) => {
-  const proveedor = await Proveedor.obtener(id);
-
-  if (!proveedor) {
-    throw new HttpError(404, 'Proveedor no encontrado');
-  }
-
-  return proveedor;
-};
-
-// ===============================
-// VALIDACIONES
-// ===============================
-
-// Comprueba propiedades permitidas y tipos de datos.
-const validarCampos = (body: Record<string, unknown>) => {
-  const camposEnviados = Object.keys(body);
-
-  // Rechazar propiedades desconocidas.
-  const camposNoPermitidos = camposEnviados.filter(
-    (campo) => !CAMPOS_PERMITIDOS.includes(campo)
-  );
-
-  if (camposNoPermitidos.length) {
-    throw new HttpError(
-      400,
-      `Campos no permitidos: ${camposNoPermitidos.join(', ')}`
-    );
-  }
-
-  // Validar textos.
-  for (const campo of CAMPOS_TEXTO) {
-    const valor = body[campo];
-
-    if (
-      valor !== undefined &&
-      (typeof valor !== 'string' || valor.trim() === '')
-    ) {
-      throw new HttpError(
-        400,
-        `El campo ${campo} debe ser un texto no vacío`
-      );
-    }
-  }
-
-  // Validar notas: admite null y texto vacío.
-  if (
-    body.notas !== undefined &&
-    body.notas !== null &&
-    typeof body.notas !== 'string'
-  ) {
-    throw new HttpError(
-      400,
-      'El campo notas debe ser un texto o null'
-    );
-  }
-
-  // Validar campos numéricos enteros.
-  for (const campo of CAMPOS_NUMERICOS) {
-    const valor = body[campo];
-
-    if (
-      valor !== undefined &&
-      (!Number.isInteger(valor) || Number(valor) < 0)
-    ) {
-      throw new HttpError(
-        400,
-        `El campo ${campo} debe ser un número entero no negativo`
-      );
-    }
-  }
-
-  // Validar activo.
-  if (
-    body.activo !== undefined &&
-    typeof body.activo !== 'boolean'
-  ) {
-    throw new HttpError(
-      400,
-      'El campo activo debe ser true o false'
-    );
-  }
-};
-
-// ===============================
-// LISTAR PROVEEDORES
-// ===============================
-
+// Listar todos los proveedores no eliminados.
 const listar = asyncHandler(async (req, res) => {
-  const { ciudad, q } = req.query;
-
-  res.json(
-    await Proveedor.listar({
-      ciudad,
-      q
-    })
-  );
+    const proveedores = await Proveedor.listar();
+    res.status(200).json(proveedores);
 });
 
-// ===============================
-// OBTENER PROVEEDOR
-// ===============================
-
+// Obtener un proveedor por ID.
 const obtener = asyncHandler(async (req, res) => {
-  const id = parseId(req.params.id);
-
-  res.json(await buscarOFallar(id));
+    const id = parseId(req.params.id);
+    const proveedor = await Proveedor.obtener(id);
+    res.status(200).json(proveedor);
 });
 
-// ===============================
-// PRODUCTOS DEL PROVEEDOR
-// ===============================
-
-const productosDe = asyncHandler(async (req, res) => {
-  const id = parseId(req.params.id);
-
-  await buscarOFallar(id);
-
-  res.json(await Proveedor.productosDe(id));
+// Obtener proveedores por nombre.
+const obtenerPorNombre = asyncHandler(async (req, res) => {
+    const nombre = req.params.nombre;
+    if (typeof nombre !== 'string' || !nombre.trim()) throw new HttpError(400, "Nombre de proveedor inválido");
+    const proveedores = await Proveedor.obtenerPorNombre(nombre);
+    res.status(200).json(proveedores);
 });
 
-// ===============================
-// CREAR PROVEEDOR
-// ===============================
+// Obtener un proveedor por CUIT.
+const obtenerPorCuit = asyncHandler(async (req, res) => {
+    const cuit = req.params.cuit;
+    if (typeof cuit !== 'string' || !cuit.trim()) throw new HttpError(400, "CUIT de proveedor inválido");
+    const proveedor = await Proveedor.obtenerPorCuit(cuit);
+    res.status(200).json(proveedor);
+});
 
+// Obtener proveedores por ciudad.
+const obtenerPorCiudad = asyncHandler(async (req, res) => {
+    const ciudad = req.params.ciudad;
+    if (typeof ciudad !== 'string' || !ciudad.trim()) throw new HttpError(400, "Ciudad inválida");
+    const proveedores = await Proveedor.obtenerPorCiudad(ciudad);
+    res.status(200).json(proveedores);
+});
+
+// Obtener proveedores por provincia.
+const obtenerPorProvincia = asyncHandler(async (req, res) => {
+    const provincia = req.params.provincia;
+    if (typeof provincia !== 'string' || !provincia.trim()) throw new HttpError(400, "Provincia inválida");
+    const proveedores = await Proveedor.obtenerPorProvincia(provincia);
+    res.status(200).json(proveedores);
+});
+
+// Obtener proveedores activos.
+const obtenerActivos = asyncHandler(async (req, res) => {
+    const proveedores = await Proveedor.obtenerActivos();
+    res.status(200).json(proveedores);
+});
+
+// Obtener proveedores inactivos.
+const obtenerInactivos = asyncHandler(async (req, res) => {
+    const proveedores = await Proveedor.obtenerInactivos();
+    res.status(200).json(proveedores);
+});
+
+// Obtener proveedores eliminados lógicamente.
+const obtenerEliminados = asyncHandler(async (req, res) => {
+    const proveedores = await Proveedor.obtenerEliminados();
+    res.status(200).json(proveedores);
+});
+
+// Obtener productos asociados a un proveedor.
+const obtenerProductos = asyncHandler(async (req, res) => {
+    const id = parseId(req.params.id);
+    const productos = await Proveedor.obtenerProductos(id);
+    res.status(200).json(productos);
+});
+
+// Crear un proveedor.
 const crear = asyncHandler(async (req, res) => {
-  requerir(req.body, CAMPOS_REQUERIDOS);
+    const {
+        nombre,
+        contacto,
+        telefono,
+        email,
+        direccion,
+        ciudad,
+        activo,
+        cuit,
+        provincia,
+        pais,
+        codigoPostal,
+        notas,
+        plazoEntrega,
+        diasEntrega,
+        condicionFiscal
+    } = req.body;
 
-  validarCampos(req.body);
+    requerir(req.body, [
+        'nombre',
+        'contacto',
+        'telefono',
+        'email',
+        'direccion',
+        'ciudad',
+        'cuit',
+        'provincia',
+        'pais',
+        'codigoPostal',
+        'plazoEntrega',
+        'diasEntrega'
+    ]);
 
-  const id = await Proveedor.crear(req.body);
+    const datos = {
+        nombre,
+        contacto,
+        telefono,
+        email,
+        direccion,
+        ciudad,
+        cuit,
+        provincia,
+        pais,
+        codigoPostal,
+        plazoEntrega,
+        diasEntrega,
+        ...(activo !== undefined && { activo }),
+        ...(notas !== undefined && { notas }),
+        ...(condicionFiscal !== undefined && { condicionFiscal })
+    };
 
-  res.status(201).json({
-    mensaje: 'Proveedor creado correctamente',
-    proveedor: await buscarOFallar(id)
-  });
+    const proveedorId = await Proveedor.crear(datos);
+
+    res.status(201).json({
+        mensaje: "Proveedor registrado correctamente",
+        id: proveedorId
+    });
 });
 
-// ===============================
-// ACTUALIZAR PROVEEDOR
-// ===============================
-
+// Actualizar un proveedor.
 const actualizar = asyncHandler(async (req, res) => {
-  const id = parseId(req.params.id);
+    const id = parseId(req.params.id);
 
-  // No permitir solicitudes vacías.
-  if (
-    !req.body ||
-    typeof req.body !== 'object' ||
-    Array.isArray(req.body) ||
-    Object.keys(req.body).length === 0
-  ) {
-    throw new HttpError(
-      400,
-      'Debe proporcionar al menos un campo para actualizar'
-    );
-  }
+    const {
+        nombre,
+        contacto,
+        telefono,
+        email,
+        direccion,
+        ciudad,
+        activo,
+        cuit,
+        provincia,
+        pais,
+        codigoPostal,
+        notas,
+        plazoEntrega,
+        diasEntrega,
+        condicionFiscal
+    } = req.body;
 
-  // Validar campos y tipos.
-  validarCampos(req.body);
+    requerir(req.body, [
+        'nombre',
+        'contacto',
+        'telefono',
+        'email',
+        'direccion',
+        'ciudad',
+        'cuit',
+        'provincia',
+        'pais',
+        'codigoPostal',
+        'plazoEntrega',
+        'diasEntrega'
+    ]);
 
-  // Comprobar existencia.
-  await buscarOFallar(id);
+    const datos = {
+        nombre,
+        contacto,
+        telefono,
+        email,
+        direccion,
+        ciudad,
+        cuit,
+        provincia,
+        pais,
+        codigoPostal,
+        plazoEntrega,
+        diasEntrega,
+        ...(activo !== undefined && { activo }),
+        ...(notas !== undefined && { notas }),
+        ...(condicionFiscal !== undefined && { condicionFiscal })
+    };
 
-  // Actualizar.
-  const proveedor = await Proveedor.actualizar(id, req.body);
+    const proveedor = await Proveedor.actualizar(id, datos);
 
-  res.json({
-    mensaje: 'Proveedor actualizado correctamente',
-    proveedor
-  });
+    res.status(200).json({
+        mensaje: "Proveedor actualizado correctamente",
+        data: proveedor
+    });
 });
 
-// ===============================
-// ELIMINAR PROVEEDOR
-// ===============================
-
+// Eliminar un proveedor (Soft Delete).
 const eliminar = asyncHandler(async (req, res) => {
-  const id = parseId(req.params.id);
+    const id = parseId(req.params.id);
 
-  await buscarOFallar(id);
+    await Proveedor.eliminar(id);
 
-  await Proveedor.eliminar(id);
-
-  res.json({
-    mensaje: 'Proveedor eliminado correctamente'
-  });
+    res.status(200).json({
+        mensaje: "Proveedor eliminado correctamente"
+    });
 });
 
-// ===============================
-// EXPORTACIONES
-// ===============================
+// Restaurar un proveedor eliminado.
+const restaurar = asyncHandler(async (req, res) => {
+    const id = parseId(req.params.id);
+
+    const proveedor = await Proveedor.restaurar(id);
+
+    res.status(200).json({
+        mensaje: "Proveedor restaurado correctamente",
+        data: proveedor
+    });
+});
 
 export {
-  listar,
-  obtener,
-  productosDe,
-  crear,
-  actualizar,
-  eliminar
+    listar,
+    obtener,
+    obtenerPorNombre,
+    obtenerPorCuit,
+    obtenerPorCiudad,
+    obtenerPorProvincia,
+    obtenerActivos,
+    obtenerInactivos,
+    obtenerEliminados,
+    obtenerProductos,
+    crear,
+    actualizar,
+    eliminar,
+    restaurar
 };

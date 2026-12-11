@@ -1,328 +1,219 @@
 
+import { param } from 'express-validator';
 import * as Producto from '../models/productos.model.js';
-import {
-  HttpError,
-  asyncHandler,
-  parseId,
-  numOpcional,
-  requerir,
-} from '../utils/http.js';
-
-import type { DatosProducto } from '../models/productos.model.js';
+import { HttpError, asyncHandler, parseId, requerir } from '../utils/http.js';
 
 
-// Valida que el body sea un objeto JSON.
-function obtenerBody(body: unknown): Record<string, unknown> {
-  if (!body || typeof body !== 'object' || Array.isArray(body)) {
-    throw new HttpError(
-      400,
-      'El cuerpo de la solicitud debe ser un objeto JSON',
-    );
-  }
-
-  return body as Record<string, unknown>;
-}
-
-
-// Valida los campos y tipos de datos del producto.
-const validarBody: (
-  body: unknown,
-  parcial?: boolean,
-) => asserts body is DatosProducto = (body, parcial = false) => {
-  const datos = obtenerBody(body);
-
-  // Campos obligatorios para POST y PUT.
-  if (!parcial) {
-    requerir(datos, [
-      'codigo',
-      'nombre',
-      'precio',
-      'proveedor_id',
-      'categoria_id',
-      'marca_id',
-      'unidad_medida_id',
-      'impuesto_id',
-    ]);
-  }
-
-  // Código.
-  if (datos.codigo !== undefined) {
-    if (
-      typeof datos.codigo !== 'string' ||
-      datos.codigo.trim() === ''
-    ) {
-      throw new HttpError(400, 'El código debe ser un texto no vacío');
-    }
-
-    if (datos.codigo.length > 50) {
-      throw new HttpError(400, 'El código no puede superar los 50 caracteres');
-    }
-  }
-
-  // Nombre.
-  if (datos.nombre !== undefined) {
-    if (
-      typeof datos.nombre !== 'string' ||
-      datos.nombre.trim() === ''
-    ) {
-      throw new HttpError(400, 'El nombre debe ser un texto no vacío');
-    }
-
-    if (datos.nombre.length > 100) {
-      throw new HttpError(400, 'El nombre no puede superar los 100 caracteres');
-    }
-  }
-
-  // Descripción.
-  if (datos.descripcion !== undefined) {
-    if (
-      datos.descripcion !== null &&
-      typeof datos.descripcion !== 'string'
-    ) {
-      throw new HttpError(400, 'La descripción debe ser un texto o null');
-    }
-
-    if (
-      typeof datos.descripcion === 'string' &&
-      datos.descripcion.length > 200
-    ) {
-      throw new HttpError(400, 'La descripción no puede superar los 200 caracteres');
-    }
-  }
-
-  // Precio.
-  if (datos.precio !== undefined) {
-    if (
-      typeof datos.precio !== 'number' ||
-      !Number.isFinite(datos.precio) ||
-      datos.precio < 0
-    ) {
-      throw new HttpError(
-        400,
-        'El precio debe ser un número mayor o igual a 0',
-      );
-    }
-  }
-
-  // Peso.
-  if (datos.peso !== undefined && datos.peso !== null) {
-    if (
-      typeof datos.peso !== 'number' ||
-      !Number.isFinite(datos.peso) ||
-      datos.peso < 0
-    ) {
-      throw new HttpError(
-        400,
-        'El peso debe ser un número mayor o igual a 0 o null',
-      );
-    }
-  }
-
-  // Stock mínimo.
-  if (datos.stockMinimo !== undefined) {
-    if (
-      typeof datos.stockMinimo !== 'number' ||
-      !Number.isInteger(datos.stockMinimo) ||
-      datos.stockMinimo < 0
-    ) {
-      throw new HttpError(
-        400,
-        'El stock mínimo debe ser un entero mayor o igual a 0',
-      );
-    }
-  }
-
-  // Stock.
-  if (datos.stock !== undefined) {
-    if (
-      typeof datos.stock !== 'number' ||
-      !Number.isInteger(datos.stock) ||
-      datos.stock < 0
-    ) {
-      throw new HttpError(
-        400,
-        'El stock debe ser un entero mayor o igual a 0',
-      );
-    }
-  }
-
-  // Imagen.
-  if (datos.imagen !== undefined) {
-    if (
-      datos.imagen !== null &&
-      typeof datos.imagen !== 'string'
-    ) {
-      throw new HttpError(400, 'La imagen debe ser un texto o null');
-    }
-
-    if (
-      typeof datos.imagen === 'string' &&
-      datos.imagen.length > 200
-    ) {
-      throw new HttpError(400, 'La imagen no puede superar los 200 caracteres');
-    }
-  }
-
-  // Validación de relaciones obligatorias.
-  const relaciones = [
-    ['proveedor_id', 'proveedor_id'],
-    ['categoria_id', 'categoria_id'],
-    ['marca_id', 'marca_id'],
-    ['unidad_medida_id', 'unidad_medida_id'],
-    ['impuesto_id', 'impuesto_id'],
-  ] as const;
-
-  for (const [campo, etiqueta] of relaciones) {
-    if (datos[campo] !== undefined) {
-      parseId(datos[campo], etiqueta);
-    }
-  }
-
-  // Estado del producto.
-  if (
-    datos.activo !== undefined &&
-    typeof datos.activo !== 'boolean'
-  ) {
-    throw new HttpError(400, 'El campo activo debe ser booleano');
-  }
-};
-
-
-// Busca un producto por ID o lanza un error 404.
-const buscarOFallar = async (id: number) => {
-  const producto = await Producto.obtener(id);
-
-  if (!producto) {
-    throw new HttpError(404, 'Producto no encontrado');
-  }
-
-  return producto;
-};
-
-
-// GET colección: transforma los filtros de query string.
+// Listado de productos
 const listar = asyncHandler(async (req, res) => {
-  const categoriaId = numOpcional(req.query.categoria_id, 'categoria_id');
-  const proveedorId = numOpcional(req.query.proveedor_id, 'proveedor_id');
-  const marcaId = numOpcional(req.query.marca_id, 'marca_id');
-  const unidadMedidaId = numOpcional(
-    req.query.unidad_medida_id,
-    'unidad_medida_id',
-  );
-  const impuestoId = numOpcional(req.query.impuesto_id, 'impuesto_id');
+    const productos = await Producto.listar();
 
-  const precioMin = numOpcional(req.query.precio_min, 'precio_min');
-  const precioMax = numOpcional(req.query.precio_max, 'precio_max');
-
-  if (
-    precioMin !== undefined &&
-    precioMax !== undefined &&
-    precioMin > precioMax
-  ) {
-    throw new HttpError(
-      400,
-      'El precio mínimo no puede ser mayor al precio máximo',
-    );
-  }
-
-  let activo: boolean | undefined;
-
-  if (req.query.activo !== undefined) {
-    if (
-      req.query.activo !== 'true' &&
-      req.query.activo !== 'false'
-    ) {
-      throw new HttpError(
-        400,
-        'El filtro activo debe ser true o false',
-      );
-    }
-
-    activo = req.query.activo === 'true';
-  }
-
-  const filtros = {
-    ...(categoriaId !== undefined && { categoria_id: categoriaId }),
-    ...(proveedorId !== undefined && { proveedor_id: proveedorId }),
-    ...(marcaId !== undefined && { marca_id: marcaId }),
-    ...(unidadMedidaId !== undefined && {
-      unidad_medida_id: unidadMedidaId,
-    }),
-    ...(impuestoId !== undefined && { impuesto_id: impuestoId }),
-    ...(precioMin !== undefined && { precio_min: precioMin }),
-    ...(precioMax !== undefined && { precio_max: precioMax }),
-    ...(activo !== undefined && { activo }),
-    ...(typeof req.query.q === 'string' && { q: req.query.q }),
-  };
-
-  res.json(await Producto.listar(filtros));
+    res.status(200).json(productos);
 });
 
 
-// GET por ID.
+// Obtener producto por ID
 const obtener = asyncHandler(async (req, res) => {
-  res.json(await buscarOFallar(parseId(req.params.id)));
+    const id = parseId(req.params.id);
+
+    const producto = await Producto.obtener(id);
+
+    res.status(200).json(producto);
 });
 
 
-// Productos con stock bajo.
-const stockBajo = asyncHandler(async (req, res) => {
-  const limite = numOpcional(req.query.limite, 'limite') ?? 20;
-
-  res.json(await Producto.stockBajo(limite));
+// Obtener producto por código
+const obtenerPorCodigo = asyncHandler(async (req, res) => {
+    const codigo = req.params.codigo;
+    if (typeof codigo !== 'string' || !codigo.trim()) throw new HttpError(400, "El código del producto es obligatorio");
+    const producto = await Producto.obtenerPorCodigo(codigo);
+    res.status(200).json(producto);
 });
 
 
-// Resumen de productos por categoría.
-const resumenPorCategoria = asyncHandler(async (req, res) => {
-  res.json(await Producto.resumenPorCategoria());
+// Obtener productos por categoría
+const obtenerPorCategoria = asyncHandler(async (req, res) => {
+    const categoriaId = parseId(req.params.categoriaId);
+    const productos = await Producto.obtenerPorCategoria(categoriaId);
+    res.status(200).json(productos);
 });
 
 
-// POST: valida y crea un producto.
+// Obtener productos por proveedor
+const obtenerPorProveedor = asyncHandler(async (req, res) => {
+    const proveedorId = parseId(req.params.proveedorId);
+    const productos = await Producto.obtenerPorProveedor(proveedorId);
+    res.status(200).json(productos);
+});
+
+
+// Obtener productos por marca
+const obtenerPorMarca = asyncHandler(async (req, res) => {
+    const marcaId = parseId(req.params.marcaId);
+    const productos = await Producto.obtenerPorMarca(marcaId);
+    res.status(200).json(productos);
+});
+
+
+// Obtener productos por estado
+const obtenerPorEstado = asyncHandler(async (req, res) => {
+    const activo = req.params.activo;
+    if (activo !== 'true' && activo !== 'false') throw new HttpError(400, "El estado debe ser true o false");
+    const productos = await Producto.obtenerPorEstado(activo === 'true');
+    res.status(200).json(productos);
+});
+
+
+// Crear producto
 const crear = asyncHandler(async (req, res) => {
-  validarBody(req.body);
+    const {
+        codigo,
+        nombre,
+        descripcion,
+        precio,
+        peso,
+        stockMinimo,
+        stock,
+        categoriaId,
+        proveedorId,
+        marcaId,
+        imagen,
+        activo,
+        unidadmedidaId,
+        impuestoId
+    } = req.body;
 
-  const id = await Producto.crear(req.body);
+    requerir(req.body, [
+        'codigo',
+        'nombre',
+        'precio',
+        'categoriaId',
+        'proveedorId',
+        'marcaId',
+        'unidadmedidaId',
+        'impuestoId'
+    ]);
 
-  res.status(201).json(await Producto.obtener(id));
+    const productoId = await Producto.crear({
+        codigo,
+        nombre,
+        descripcion,
+        precio,
+        peso,
+        stockMinimo,
+        stock,
+        categoriaId,
+        proveedorId,
+        marcaId,
+        imagen,
+        activo,
+        unidadmedidaId,
+        impuestoId
+    });
+
+    res.status(201).json({
+        mensaje: "Producto registrado correctamente",
+        id: productoId
+    });
 });
 
 
-// PUT: actualización completa.
+// Actualizar producto
 const actualizar = asyncHandler(async (req, res) => {
-  const id = parseId(req.params.id);
+    const id = parseId(req.params.id);
+    requerir(req.body, [
+        'codigo',
+        'nombre',
+        'precio',
+        'descripcion',
+        'peso',
+        'stockMinimo',
+        'stock',
+        'categoriaId',
+        'proveedorId',
+        'marcaId',
+        'imagen',
+        'activo',
+        'unidadmedidaId',
+        'impuestoId'
+    ]);
 
-  validarBody(req.body);
+    const datos = {
+        codigo: req.body.codigo,
+        nombre: req.body.nombre,
+        descripcion: req.body.descripcion,
+        precio: req.body.precio,
+        peso: req.body.peso,
+        stockMinimo: req.body.stockMinimo,
+        stock: req.body.stock,
+        categoriaId: req.body.categoriaId,
+        proveedorId: req.body.proveedorId,
+        marcaId: req.body.marcaId,
+        imagen: req.body.imagen,
+        activo: req.body.activo,
+        unidadmedidaId: req.body.unidadmedidaId,
+        impuestoId: req.body.impuestoId
+    };
 
-  await buscarOFallar(id);
-
-  await Producto.actualizar(id, req.body);
-
-  res.json(await Producto.obtener(id));
+    const producto = await Producto.actualizar(id, datos);
+    res.status(200).json({
+        mensaje: "Producto actualizado correctamente",
+        data: producto
+    });
 });
 
 
-// DELETE: elimina un producto existente.
+// Incrementar o descontar stock del producto
+const modificarStock = asyncHandler(async (req, res) => {
+    const id = parseId(req.params.id);
+    const { cantidad, operacion } = req.body;
+    if (operacion !== 'incrementar' && operacion !== 'descontar') throw new HttpError(400, "La operación debe ser incrementar o descontar");
+    const producto = await Producto.modificarStock(id, cantidad, operacion);
+    res.status(200).json({
+        mensaje: operacion === 'incrementar'
+            ? "Stock incrementado correctamente"
+            : "Stock descontado correctamente",
+        data: producto
+    });
+});
+
+
+// Desactivar producto
+const desactivar = asyncHandler(async (req, res) => {
+    const id = parseId(req.params.id);
+    const resultado = await Producto.desactivar(id);
+    res.status(200).json(resultado);
+});
+
+
+// Activar producto
+const activar = asyncHandler(async (req, res) => {
+    const id = parseId(req.params.id);
+    const resultado = await Producto.activar(id);
+    res.status(200).json(resultado);
+});
+
+
+// Eliminar producto
 const eliminar = asyncHandler(async (req, res) => {
-  const id = parseId(req.params.id);
-
-  await buscarOFallar(id);
-
-  await Producto.eliminar(id);
-
-  res.json({
-    mensaje: 'Producto eliminado correctamente',
-  });
+    const id = parseId(req.params.id);
+    const resultado = await Producto.eliminar(id);
+    res.status(200).json(resultado);
 });
 
 
 export {
-  listar,
-  obtener,
-  stockBajo,
-  resumenPorCategoria,
-  crear,
-  actualizar,
-  eliminar,
+    listar,
+    obtener,
+    obtenerPorCodigo,
+    obtenerPorCategoria,
+    obtenerPorProveedor,
+    obtenerPorMarca,
+    obtenerPorEstado,
+    crear,
+    actualizar,
+    modificarStock,
+    desactivar,
+    activar,
+    eliminar
 };

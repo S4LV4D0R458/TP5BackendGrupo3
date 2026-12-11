@@ -8,7 +8,7 @@ const router = express.Router();
 router.get('/', ctrl.listar);
 
 // Obtener factura por número de comprobante
-router.get('/numero/:numeroComprobate', obtenerNumeroValidator, ctrl.obtenerPorNumero);
+router.get('/numero/:numeroComprobante', obtenerNumeroValidator, ctrl.obtenerPorNumero);
 
 // Obtener factura asociada a una venta
 router.get('/venta/:ventaId', obtenerVentaIDValidator, ctrl.obtenerPorVenta);
@@ -17,7 +17,7 @@ router.get('/venta/:ventaId', obtenerVentaIDValidator, ctrl.obtenerPorVenta);
 router.get('/:id', obtenerIDValidator, ctrl.obtener);
 
 // Crear factura
-router.post('/:id', validarFactura, ctrl.crear);
+router.post('/', validarFactura, ctrl.crear);
 
 // Actualizar factura
 router.put('/:id', obtenerIDValidator, validarFacturaParcial, ctrl.actualizar);

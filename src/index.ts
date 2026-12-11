@@ -16,13 +16,14 @@ import sucursalesRoutes from './routes/sucursales.routes.js';
 import movimientoSucursalesRoutes from './routes/movimientoSucursal.routes.js';
 import inventarioRoutes from './routes/inventario.routes.js';
 import facturaRoutes from './routes/facturas.routes.js';
-import detallePedidoRoutes from './routes/detallePedido.routes.js';
 import reembolsoRoutes from './routes/reembolso.routes.js';
 import stockRoutes from './routes/stock.routes.js';
 import enviosRoutes from './routes/envios.routes.js';
 import unidadMedidaRoutes from './routes/unidadMedida.routes.js';
 import ventaRoutes from './routes/venta.routes.js';
 import loteRoutes from './routes/lote.routes.js';
+import marcaRoutes from './routes/marca.routes.js';
+import detallePedidoRoutes from './routes/detallePedido.routes.js';
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -45,21 +46,24 @@ app.use('/api/sucursales', sucursalesRoutes);
 app.use('/api/movimiento_sucursales', movimientoSucursalesRoutes);
 app.use('/api/inventario', inventarioRoutes);
 app.use('/api/factura', facturaRoutes);
-app.use('/api/detalle_pedido', detallePedidoRoutes);
 app.use('/api/reembolso', reembolsoRoutes);
-app.use('/api/stcok', stockRoutes);
+app.use('/api/stock', stockRoutes);
+app.use('/api/stcok', stockRoutes); // Compatibilidad con el prefijo usado antes
 app.use('/api/envios', enviosRoutes);
 app.use('/api/unidad_medida', unidadMedidaRoutes);
 app.use('/api/ventas', ventaRoutes);
 app.use('/api/lote', loteRoutes);
+app.use('/api/marca', marcaRoutes);
+app.use('/api/marcas', marcaRoutes);
+app.use('/api/detalle-pedido', detallePedidoRoutes);
+app.use('/api/detalle_pedido', detallePedidoRoutes);
 
-app.use(noEncontrada);
-app.use(errorHandler); // siempre al final
-
-// Routes
 app.get('/', (req, res) => {
   res.send('Distribuidora principal');
 });
+
+app.use(noEncontrada);
+app.use(errorHandler); // siempre al final
 
 app.listen(PORT, () => {
   console.log(`Server escuchando en el puerto ${PORT}!!`);

@@ -1,8 +1,16 @@
 export {
-  listar,
-  obtener,
-  productosDe,
-  crear,
-  actualizar,
-  eliminar
-}  from '../repositories/proveedores.repository.js';
+    listar,
+    obtener,
+    obtenerPorNombre,
+    obtenerPorCuit,
+    obtenerPorCiudad,
+    obtenerPorProvincia,
+    obtenerActivos,
+    obtenerInactivos,
+    obtenerEliminados,
+    obtenerProductos,
+    crear,
+    actualizar,
+    eliminar,
+    restaurar
+} from '../repositories/proveedores.repository.js';

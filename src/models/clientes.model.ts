@@ -1,13 +1,16 @@
 export {
-  listar,
-  obtenerCuit,
-  obtenerDNI,
-  obtenerEMAIL,
-  obtenerEliminados,
-  obtenerRelaciones,
-  obtener,
-  crear,
-  actualizar,
-  eliminar,
-  restaurar
+    listar,
+    obtener,
+    obtenerRelaciones,
+    obtenerPorNombre,
+    obtenerPorApellido,
+    obtenerPorEmpresa,
+    obtenerPorCuilCuit,
+    obtenerPorCiudad,
+    obtenerPorProvincia,
+    obtenerEliminados,
+    crear,
+    actualizar,
+    eliminar,
+    restaurar
 } from '../repositories/clientes.repository.js';

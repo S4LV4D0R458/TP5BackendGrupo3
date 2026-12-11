@@ -1,98 +1,166 @@
-import * as DetallePedido from '../models/detallePedido.model.js';
-import * as Pedido from '../models/pedidos.model.js';
-import { HttpError, asyncHandler, parseId, requerir } from '../utils/http.js';
 
-// Validación de datos del detalle del pedido
-const validarCantidad = (cantidad: number) => {
-  if (typeof cantidad !== 'number' || !Number.isInteger(cantidad) || cantidad <= 0) {
-    throw new HttpError(400, 'La cantidad debe ser un entero mayor a 0');
-  }
-};
+import * as DetallePedido from '../repositories/detallePedido.repository.js';
+import {
+    asyncHandler,
+    parseId
+} from '../utils/http.js';
 
-// Validación de descuento
-const validarDescuento = (descuento: number | undefined) => {
-  if (descuento !== undefined && (typeof descuento !== 'number' || descuento < 0 || descuento > 1)) {
-    throw new HttpError(400, 'El descuento debe estar entre 0 y 1 (ej: 0.10 = 10%)');
-  }
-};
-
-// Validación de precio unitario
-const validarPrecio = (precio: number) => {
-  if (typeof precio !== 'number' || precio < 0) {
-    throw new HttpError(400, 'El precio_unitario debe ser un número mayor o igual a 0');
-  }
-};
-
-const ValidarPorcentajeIVA = (porcentajeIVA: number | undefined) => {
-  if (porcentajeIVA !== undefined && (typeof porcentajeIVA !== 'number' || porcentajeIVA < 0 || porcentajeIVA > 100)) {
-    throw new HttpError(400, 'El porcentaje de IVA debe estar entre 0 y 100 (ej: 21 = 21%)');
-  }
-};
-
-// Función para buscar un pedido por ID o lanzar un error 404 si no se encuentra
-const buscarPedidoOFallar = async (pedidoId: number) => {
-  const pedido = await Pedido.obtener(pedidoId);
-  if (!pedido) throw new HttpError(404, 'Pedido no encontrado');
-  return pedido;
-};
-
-// GET colección: comprueba primero el pedido padre y después lista sus productos.
+// Listar todos los detalles de pedido.
 const listar = asyncHandler(async (req, res) => {
-  const pedidoId = parseId(req.params.pedidoId, 'pedidoId');
-  await buscarPedidoOFallar(pedidoId);
-  res.json(await DetallePedido.listar(pedidoId));
+    const detalles = await DetallePedido.listar();
+
+    res.status(200).json(detalles);
 });
 
-// GET por producto: el detalle se localiza con pedidoId y productoId.
+// Obtener un detalle de pedido por su clave primaria compuesta.
 const obtener = asyncHandler(async (req, res) => {
-  const pedidoId = parseId(req.params.pedidoId, 'pedidoId');
-  const productoId = parseId(req.params.productoId, 'productoId');
-  await buscarPedidoOFallar(pedidoId);
-  const detalle = await DetallePedido.obtener(pedidoId, productoId);
-  if (!detalle) throw new HttpError(404, 'Detalle de pedido no encontrado');
-  res.json(detalle);
+    const pedidoId = parseId(req.params.pedidoId);
+    const productoId = parseId(req.params.productoId);
+
+    const detalle = await DetallePedido.obtener(
+        pedidoId,
+        productoId
+    );
+
+    res.status(200).json(detalle);
 });
 
-// POST: valida datos del detalle y devuelve el detalle persistido.
+// Obtener un detalle de pedido con todas sus relaciones.
+const obtenerRelaciones = asyncHandler(async (req, res) => {
+    const pedidoId = parseId(req.params.pedidoId);
+    const productoId = parseId(req.params.productoId);
+
+    const detalle = await DetallePedido.obtenerRelaciones(
+        pedidoId,
+        productoId
+    );
+
+    res.status(200).json(detalle);
+});
+
+// Obtener todos los detalles pertenecientes a un pedido.
+const obtenerPorPedido = asyncHandler(async (req, res) => {
+    const pedidoId = parseId(req.params.pedidoId);
+
+    const detalles = await DetallePedido.obtenerPorPedido(
+        pedidoId
+    );
+
+    res.status(200).json(detalles);
+});
+
+// Obtener todos los pedidos en los que participa un producto.
+const obtenerPorProducto = asyncHandler(async (req, res) => {
+    const productoId = parseId(req.params.productoId);
+
+    const detalles = await DetallePedido.obtenerPorProducto(
+        productoId
+    );
+
+    res.status(200).json(detalles);
+});
+
+// Obtener detalles de un pedido con todas sus relaciones.
+const obtenerPorPedidoRelaciones = asyncHandler(async (req, res) => {
+    const pedidoId = parseId(req.params.pedidoId);
+
+    const detalles = await DetallePedido.obtenerPorPedidoRelaciones(
+        pedidoId
+    );
+
+    res.status(200).json(detalles);
+});
+
+// Crear un detalle de pedido.
 const crear = asyncHandler(async (req, res) => {
-  const pedidoId = parseId(req.params.pedidoId, 'pedidoId');
-  requerir(req.body, ['producto_id', 'cantidad']);
-  const productoId = parseId(req.body.producto_id, 'producto_id');
-  validarCantidad(req.body.cantidad);
-  validarDescuento(req.body.descuento);
-  ValidarPorcentajeIVA(req.body.porcentajeIVA);
+    const {
+        pedidoId,
+        productoId,
+        cantidad,
+        precioCU,
+        descuento,
+        porcentajeIVA
+    } = req.body;
 
-  await buscarPedidoOFallar(pedidoId);
-  await DetallePedido.crear(pedidoId, { ...req.body, producto_id: productoId });
-  res.status(201).json(await DetallePedido.obtener(pedidoId, productoId));
+    const datos = {
+        pedidoId,
+        productoId,
+        cantidad,
+        precioCU,
+        ...(descuento !== undefined && { descuento }),
+        ...(porcentajeIVA !== undefined && { porcentajeIVA })
+    };
+
+    const detalle = await DetallePedido.crear(datos);
+
+    res.status(201).json({
+        mensaje: "Detalle de pedido registrado correctamente",
+        data: detalle
+    });
 });
 
-
-// PUT: actualiza cantidad, precio y descuento del producto dentro del pedido.
+// Actualizar un detalle de pedido.
 const actualizar = asyncHandler(async (req, res) => {
-  const pedidoId = parseId(req.params.pedidoId, 'pedidoId');
-  const productoId = parseId(req.params.productoId, 'productoId');
-  requerir(req.body, ['cantidad', 'precio_unitario']);
+    const pedidoId = parseId(req.params.pedidoId);
+    const productoId = parseId(req.params.productoId);
 
-  validarCantidad(req.body.cantidad);
-  validarPrecio(req.body.precio_unitario);
-  validarDescuento(req.body.descuento);
-  ValidarPorcentajeIVA(req.body.porcentajeIVA);
-  
-  await buscarPedidoOFallar(pedidoId);
-  
-  await DetallePedido.actualizar(pedidoId, productoId, req.body);
-  res.json(await DetallePedido.obtener(pedidoId, productoId));
+    const {
+        cantidad,
+        precioCU,
+        descuento,
+        porcentajeIVA
+    } = req.body;
+
+    const datos = {
+        ...(cantidad !== undefined && { cantidad }),
+        ...(precioCU !== undefined && { precioCU }),
+        ...(descuento !== undefined && { descuento }),
+        ...(porcentajeIVA !== undefined && { porcentajeIVA })
+    };
+
+    const detalle = await DetallePedido.actualizar(
+        pedidoId,
+        productoId,
+        datos
+    );
+
+    res.status(200).json({
+        mensaje: "Detalle de pedido actualizado correctamente",
+        data: detalle
+    });
 });
 
-// DELETE: elimina un producto del pedido tras comprobar el pedido padre.
+// Eliminar un detalle de pedido.
 const eliminar = asyncHandler(async (req, res) => {
-  const pedidoId = parseId(req.params.pedidoId, 'pedidoId');
-  const productoId = parseId(req.params.productoId, 'productoId');
-
-  await buscarPedidoOFallar(pedidoId);
-  await DetallePedido.eliminar(pedidoId, productoId);
-  res.json({ mensaje: 'Detalle de pedido eliminado correctamente' });
+    const pedidoId = parseId(req.params.pedidoId);
+    const productoId = parseId(req.params.productoId);
+    await DetallePedido.eliminar(pedidoId, productoId);
+    res.status(200).json({ mensaje: "Detalle de pedido eliminado correctamente" });
 });
 
-export { listar, obtener, crear, actualizar, eliminar };
+// Eliminar todos los detalles pertenecientes a un pedido.
+const eliminarPorPedido = asyncHandler(async (req, res) => {
+    const pedidoId = parseId(req.params.pedidoId);
+
+    const cantidadEliminados = await DetallePedido.eliminarPorPedido(
+        pedidoId
+    );
+
+    res.status(200).json({
+        mensaje: "Detalles del pedido eliminados correctamente",
+        cantidad: cantidadEliminados
+    });
+});
+
+export {
+    listar,
+    obtener,
+    obtenerRelaciones,
+    obtenerPorPedido,
+    obtenerPorProducto,
+    obtenerPorPedidoRelaciones,
+    crear,
+    actualizar,
+    eliminar,
+    eliminarPorPedido
+};

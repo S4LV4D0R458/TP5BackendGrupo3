@@ -1,409 +1,561 @@
 
-import { Prisma } from '../generated/prisma/client.js';
 import { prisma } from '../config/prisma.js';
+import { Prisma } from '../generated/prisma/client.js';
 import { HttpError } from '../utils/http.js';
 
-interface FiltrosProducto {
-  categoria_id?: number;
-  proveedor_id?: number;
-  marca_id?: number;
-  unidad_medida_id?: number;
-  impuesto_id?: number;
-  precio_min?: number;
-  precio_max?: number;
-  activo?: boolean;
-  q?: unknown;
+
+// Datos para crear un producto
+interface DatosProducto {
+    codigo: string;
+    nombre: string;
+    descripcion?: string | null;
+    precio: number;
+    peso?: number | null;
+    stockMinimo?: number;
+    stock?: number;
+    categoriaId: number;
+    proveedorId: number;
+    marcaId: number;
+    imagen?: string | null;
+    activo?: boolean;
+    unidadmedidaId: number;
+    impuestoId: number;
 }
 
-export interface DatosProducto {
-  codigo: string;
-  nombre: string;
-  descripcion?: string | null;
-  precio: number;
-  peso?: number | null;
-  stockMinimo?: number;
-  stock?: number;
-  categoria_id: number;
-  proveedor_id: number;
-  marca_id: number;
-  unidad_medida_id: number;
-  impuesto_id: number;
-  imagen?: string | null;
-  activo?: boolean;
-}
 
-const incluirRelaciones = {
-  proveedor: {
-    select: { id: true, nombre: true },
-  },
-  categoria: {
-    select: { id: true, nombre: true },
-  },
-  marca: {
-    select: { id: true, nombre: true },
-  },
-  unidadMedida: {
-    select: { id: true, nombre: true },
-  },
-  impuesto: {
-    select: { id: true, nombre: true },
-  },
+// Datos permitidos para actualizar un producto
+type DatosActualizarProducto = Partial<
+    Omit<DatosProducto, 'codigo'>
+> & {
+    codigo?: string;
+};
+
+
+// Relaciones que se devolverán con el producto
+const relacionesProducto = {
+    categoria: true,
+    proveedor: true,
+    marca: true,
+    unidadMedida: true,
+    impuesto: true
 } satisfies Prisma.ProductoInclude;
 
-type ProductoConRelaciones = Prisma.ProductoGetPayload<{
-  include: typeof incluirRelaciones;
-}>;
 
+// Listar productos
+async function listar() {
+    try {
+        return await prisma.producto.findMany({
+            include: relacionesProducto,
+            orderBy: {
+                id: 'asc'
+            }
+        });
 
-// Centraliza la traducción de errores de Prisma a respuestas HTTP.
-async function conManejoDeErrores<T>(
-  operacion: () => Promise<T>,
-): Promise<T> {
-  try {
-    return await operacion();
-  } catch (error) {
-    if (error instanceof HttpError) throw error;
+    } catch (error) {
+        if (error instanceof HttpError) throw error;
 
-    if (error instanceof Prisma.PrismaClientKnownRequestError) {
-      if (error.code === 'P2025') {
-        throw new HttpError(
-          404,
-          'No se encontró el producto o un registro relacionado',
-        );
-      }
-
-      if (error.code === 'P2002') {
-        throw new HttpError(
-          409,
-          'Ya existe un producto con ese código u otro dato único',
-        );
-      }
-
-      if (error.code === 'P2003') {
-        throw new HttpError(
-          400,
-          'Referencia inválida: alguna de las relaciones no existe',
-        );
-      }
+        throw new HttpError(500, "Error al listar los productos");
     }
-
-    throw error;
-  }
 }
 
 
-// Convierte los Decimal y presenta las relaciones con nombres descriptivos.
-function presentarProducto(producto: ProductoConRelaciones) {
-  return {
-    id: producto.id,
-    codigo: producto.codigo,
-    nombre: producto.nombre,
-    descripcion: producto.descripcion,
-    precio: Number(producto.precio),
-    peso: producto.peso !== null ? Number(producto.peso) : null,
-    stock_minimo: producto.stockMinimo,
-    stock: producto.stock,
-    imagen: producto.imagen,
-    activo: producto.activo,
-
-    categoria_id: producto.categoria.id,
-    categoria: producto.categoria.nombre,
-
-    proveedor_id: producto.proveedor.id,
-    proveedor: producto.proveedor.nombre,
-
-    marca_id: producto.marca.id,
-    marca: producto.marca.nombre,
-
-    unidad_medida_id: producto.unidadMedida.id,
-    unidad_medida: producto.unidadMedida.nombre,
-
-    impuesto_id: producto.impuesto.id,
-    impuesto: producto.impuesto.nombre,
-
-    created_at: producto.createdAt,
-    updated_at: producto.updatedAt,
-  };
-}
-
-
-// Campos seleccionados para operaciones que no necesitan relaciones.
-const seleccionarProducto = {
-  id: true,
-  codigo: true,
-  nombre: true,
-  descripcion: true,
-  precio: true,
-  peso: true,
-  stockMinimo: true,
-  stock: true,
-  categoriaId: true,
-  proveedorId: true,
-  marcaId: true,
-  unidadmedidaId: true,
-  impuestoId: true,
-  imagen: true,
-  activo: true,
-  createdAt: true,
-  updatedAt: true,
-} satisfies Prisma.ProductoSelect;
-
-
-// Lista productos aplicando filtros opcionales.
-async function listar({
-  categoria_id,
-  proveedor_id,
-  marca_id,
-  unidad_medida_id,
-  impuesto_id,
-  precio_min,
-  precio_max,
-  activo,
-  q,
-}: FiltrosProducto = {}) {
-  return conManejoDeErrores(async () => {
-    const productos = await prisma.producto.findMany({
-      where: {
-        ...(categoria_id !== undefined && { categoriaId: categoria_id }),
-        ...(proveedor_id !== undefined && { proveedorId: proveedor_id }),
-        ...(marca_id !== undefined && { marcaId: marca_id }),
-        ...(unidad_medida_id !== undefined && {
-          unidadmedidaId: unidad_medida_id,
-        }),
-        ...(impuesto_id !== undefined && { impuestoId: impuesto_id }),
-        ...(activo !== undefined && { activo }),
-        ...((precio_min !== undefined || precio_max !== undefined) && {
-          precio: {
-            ...(precio_min !== undefined && { gte: precio_min }),
-            ...(precio_max !== undefined && { lte: precio_max }),
-          },
-        }),
-        ...(typeof q === 'string' && q.trim() !== '' && {
-          OR: [
-            { nombre: { contains: q.trim() } },
-            { codigo: { contains: q.trim() } },
-          ],
-        }),
-      },
-      include: incluirRelaciones,
-      orderBy: { nombre: 'asc' },
-    });
-
-    return productos.map(presentarProducto);
-  });
-}
-
-
-// Recupera un producto con todas sus relaciones.
+// Obtener producto por ID
 async function obtener(id: number) {
-  return conManejoDeErrores(async () => {
-    const producto = await prisma.producto.findUnique({
-      where: { id },
-      include: incluirRelaciones,
-    });
+    try {
+        const producto = await prisma.producto.findUnique({
+            where: { id },
+            include: relacionesProducto
+        });
 
-    if (!producto) throw new HttpError(404,"Producto no encontrado");
-    return presentarProducto(producto);
-  });
+        if (!producto) {
+            throw new HttpError(404, "Producto no encontrado");
+        }
+
+        return producto;
+
+    } catch (error) {
+        if (error instanceof HttpError) throw error;
+
+        throw new HttpError(500, "Error al obtener el producto");
+    }
 }
 
 
-// Devuelve los productos cuyo stock es menor o igual al límite indicado.
-async function stockBajo(limite: number) {
-  return conManejoDeErrores(async () => {
-    const productos = await prisma.producto.findMany({
-      where: {
-        stock: { lte: limite },
-      },
-      include: incluirRelaciones,
-      orderBy: { stock: 'asc' },
-    });
+// Obtener producto por código
+async function obtenerPorCodigo(codigo: string) {
+    try {
+        const producto = await prisma.producto.findUnique({
+            where: { codigo },
+            include: relacionesProducto
+        });
 
-    return productos.map(presentarProducto);
-  });
+        if (!producto) {
+            throw new HttpError(404, "Producto no encontrado");
+        }
+
+        return producto;
+
+    } catch (error) {
+        if (error instanceof HttpError) throw error;
+
+        throw new HttpError(500, "Error al buscar el producto por código");
+    }
 }
 
 
-// Calcula cantidad de productos, precio promedio y valor del stock por categoría.
-async function resumenPorCategoria() {
-  return conManejoDeErrores(async () => {
-    const categorias = await prisma.categoria.findMany({
-      select: {
-        id: true,
-        nombre: true,
-        productos: {
-          select: {
-            precio: true,
-            stock: true,
-          },
-        },
-      },
-    });
+// Obtener productos por categoría
+async function obtenerPorCategoria(categoriaId: number) {
+    try {
+        return await prisma.producto.findMany({
+            where: { categoriaId },
+            include: relacionesProducto,
+            orderBy: {
+                nombre: 'asc'
+            }
+        });
 
-    return categorias
-      .map((categoria) => ({
-        categoria_id: categoria.id,
-        categoria: categoria.nombre,
-        cantidad_productos: categoria.productos.length,
+    } catch (error) {
+        if (error instanceof HttpError) throw error;
 
-        precio_promedio:
-          categoria.productos.length === 0
-            ? 0
-            : categoria.productos.reduce(
-                (suma, producto) =>
-                  suma + Number(producto.precio),
-                0,
-              ) / categoria.productos.length,
-
-        valor_stock: categoria.productos.reduce(
-          (suma, producto) =>
-            suma + producto.stock * Number(producto.precio),
-          0,
-        ),
-      }))
-      .sort((a, b) => b.valor_stock - a.valor_stock);
-  });
+        throw new HttpError(500, "Error al obtener los productos de la categoría");
+    }
 }
 
 
-// Crea un producto con todas sus relaciones obligatorias.
+// Obtener productos por proveedor
+async function obtenerPorProveedor(proveedorId: number) {
+    try {
+        return await prisma.producto.findMany({
+            where: { proveedorId },
+            include: relacionesProducto,
+            orderBy: {
+                nombre: 'asc'
+            }
+        });
+
+    } catch (error) {
+        if (error instanceof HttpError) throw error;
+
+        throw new HttpError(500, "Error al obtener los productos del proveedor");
+    }
+}
+
+
+// Obtener productos por marca
+async function obtenerPorMarca(marcaId: number) {
+    try {
+        return await prisma.producto.findMany({
+            where: { marcaId },
+            include: relacionesProducto,
+            orderBy: {
+                nombre: 'asc'
+            }
+        });
+
+    } catch (error) {
+        if (error instanceof HttpError) throw error;
+
+        throw new HttpError(500, "Error al obtener los productos de la marca");
+    }
+}
+
+
+// Obtener productos por estado
+async function obtenerPorEstado(activo: boolean) {
+    try {
+        return await prisma.producto.findMany({
+            where: { activo },
+            include: relacionesProducto,
+            orderBy: {
+                nombre: 'asc'
+            }
+        });
+
+    } catch (error) {
+        if (error instanceof HttpError) throw error;
+
+        throw new HttpError(500, "Error al obtener los productos por estado");
+    }
+}
+
+
+// Crear producto
 async function crear(datos: DatosProducto) {
-  return conManejoDeErrores(async () => {
-    const producto = await prisma.producto.create({
-      data: {
-        codigo: datos.codigo,
-        nombre: datos.nombre,
-        descripcion: datos.descripcion ?? null,
-        precio: datos.precio,
-        peso: datos.peso ?? null,
-        stockMinimo: datos.stockMinimo ?? 0,
-        stock: datos.stock ?? 0,
-        imagen: datos.imagen ?? null,
-        activo: datos.activo ?? true,
+    try {
+        // Validar precio
+        if (!Number.isFinite(datos.precio) || datos.precio <= 0) {
+            throw new HttpError(400, "El precio debe ser mayor a cero");
+        }
 
-        categoria: {
-          connect: { id: datos.categoria_id },
-        },
-        proveedor: {
-          connect: { id: datos.proveedor_id },
-        },
-        marca: {
-          connect: { id: datos.marca_id },
-        },
-        unidadMedida: {
-          connect: { id: datos.unidad_medida_id },
-        },
-        impuesto: {
-          connect: { id: datos.impuesto_id },
-        },
-      },
-      select: { id: true },
-    });
+        // Validar peso
+        if (
+            datos.peso !== undefined &&
+            datos.peso !== null &&
+            (!Number.isFinite(datos.peso) || datos.peso <= 0)
+        ) {
+            throw new HttpError(400, "El peso debe ser mayor a cero");
+        }
 
-    return producto.id;
-  });
+        // Validar stock
+        if (
+            !Number.isInteger(datos.stock ?? 0) ||
+            (datos.stock ?? 0) < 0 ||
+            !Number.isInteger(datos.stockMinimo ?? 0) ||
+            (datos.stockMinimo ?? 0) < 0
+        ) {
+            throw new HttpError(400, "Las cantidades de stock no son válidas");
+        }
+
+       const producto = await prisma.producto.create({
+            data: {
+              codigo: datos.codigo,
+              nombre: datos.nombre,
+            ...(datos.descripcion !== undefined && { descripcion: datos.descripcion }),
+            precio: datos.precio,
+            ...(datos.peso !== undefined && { peso: datos.peso }),
+            stockMinimo: datos.stockMinimo ?? 0,
+            stock: datos.stock ?? 0,
+            ...(datos.imagen !== undefined && { imagen: datos.imagen }),
+            activo: datos.activo ?? true,
+            categoria: { connect: { id: datos.categoriaId}},
+            proveedor: { connect: { id: datos.proveedorId }},
+            marca: { connect: { id: datos.marcaId }},
+            unidadMedida: { connect: { id: datos.unidadmedidaId }},
+            impuesto: { connect: { id: datos.impuestoId }}
+          }
+        });
+
+        return producto.id;
+
+    } catch (error) {
+        if (error instanceof HttpError) throw error;
+
+        if (error instanceof Prisma.PrismaClientKnownRequestError) {
+            if (error.code === 'P2002') {
+                throw new HttpError(409, "Ya existe un producto con ese código");
+            }
+
+            if (error.code === 'P2003') {
+                throw new HttpError(
+                    409,
+                    "La categoría, proveedor, marca, unidad de medida o impuesto no existen"
+                );
+            }
+        }
+
+        throw new HttpError(500, "Error al crear el producto");
+    }
 }
 
 
-// Actualiza únicamente los campos y relaciones recibidos.
+// Actualizar producto
 async function actualizar(
-  id: number,
-  datos: Partial<DatosProducto>,
+    id: number,
+    datos: DatosActualizarProducto
 ) {
-  return conManejoDeErrores(async () => {
-    const producto: Prisma.ProductoUpdateInput = {
-      ...(datos.codigo !== undefined && {
-        codigo: datos.codigo,
-      }),
+    try {
+        const producto = await prisma.producto.findUnique({
+            where: { id }
+        });
 
-      ...(datos.nombre !== undefined && {
-        nombre: datos.nombre,
-      }),
+        if (!producto) {
+            throw new HttpError(404, "Producto no encontrado");
+        }
 
-      ...(datos.descripcion !== undefined && {
-        descripcion: datos.descripcion,
-      }),
+        // Validar precio
+        if (
+            datos.precio !== undefined &&
+            (!Number.isFinite(datos.precio) || datos.precio <= 0)
+        ) {
+            throw new HttpError(400, "El precio debe ser mayor a cero");
+        }
 
-      ...(datos.precio !== undefined && {
-        precio: datos.precio,
-      }),
+        // Validar peso
+        if (
+            datos.peso !== undefined &&
+            datos.peso !== null &&
+            (!Number.isFinite(datos.peso) || datos.peso <= 0)
+        ) {
+            throw new HttpError(400, "El peso debe ser mayor a cero");
+        }
 
-      ...(datos.peso !== undefined && {
-        peso: datos.peso,
-      }),
+        // Validar stock mínimo
+        if (
+            datos.stockMinimo !== undefined &&
+            (!Number.isInteger(datos.stockMinimo) || datos.stockMinimo < 0)
+        ) {
+            throw new HttpError(400, "El stock mínimo no es válido");
+        }
 
-      ...(datos.stockMinimo !== undefined && {
-        stockMinimo: datos.stockMinimo,
-      }),
+        // Validar stock
+        if (
+            datos.stock !== undefined &&
+            (!Number.isInteger(datos.stock) || datos.stock < 0)
+        ) {
+            throw new HttpError(400, "El stock no es válido");
+        }
 
-      ...(datos.stock !== undefined && {
-        stock: datos.stock,
-      }),
+        const stockFinal = datos.stock ?? producto.stock;
+        const stockMinimoFinal = datos.stockMinimo ?? producto.stockMinimo;
 
-      ...(datos.imagen !== undefined && {
-        imagen: datos.imagen,
-      }),
+        if (stockFinal < 0 || stockMinimoFinal < 0) {
+            throw new HttpError(400, "Las cantidades de stock no son válidas");
+        }
 
-      ...(datos.activo !== undefined && {
-        activo: datos.activo,
-      }),
+        const actualizado = await prisma.producto.update({
+            where: { id },
+            data: {
+                ...(datos.codigo !== undefined && {
+                    codigo: datos.codigo
+                }),
 
-      ...(datos.categoria_id !== undefined && {
-        categoria: {
-          connect: { id: datos.categoria_id },
-        },
-      }),
+                ...(datos.nombre !== undefined && {
+                    nombre: datos.nombre
+                }),
 
-      ...(datos.proveedor_id !== undefined && {
-        proveedor: {
-          connect: { id: datos.proveedor_id },
-        },
-      }),
+                ...(datos.descripcion !== undefined && {
+                    descripcion: datos.descripcion
+                }),
 
-      ...(datos.marca_id !== undefined && {
-        marca: {
-          connect: { id: datos.marca_id },
-        },
-      }),
+                ...(datos.precio !== undefined && {
+                    precio: datos.precio
+                }),
 
-      ...(datos.unidad_medida_id !== undefined && {
-        unidadMedida: {
-          connect: { id: datos.unidad_medida_id },
-        },
-      }),
+                ...(datos.peso !== undefined && {
+                    peso: datos.peso
+                }),
 
-      ...(datos.impuesto_id !== undefined && {
-        impuesto: {
-          connect: { id: datos.impuesto_id },
-        },
-      }),
-    };
+                ...(datos.stockMinimo !== undefined && {
+                    stockMinimo: datos.stockMinimo
+                }),
 
-    await prisma.producto.update({
-      where: { id },
-      data: producto,
-      select: seleccionarProducto,
-    });
-  });
+                ...(datos.stock !== undefined && {
+                    stock: datos.stock
+                }),
+
+                ...(datos.imagen !== undefined && {
+                    imagen: datos.imagen
+                }),
+
+                ...(datos.activo !== undefined && {
+                    activo: datos.activo
+                }),
+
+                ...(datos.categoriaId !== undefined && {
+                    categoria: {
+                        connect: { id: datos.categoriaId }
+                    }
+                }),
+
+                ...(datos.proveedorId !== undefined && {
+                    proveedor: {
+                        connect: { id: datos.proveedorId }
+                    }
+                }),
+
+                ...(datos.marcaId !== undefined && {
+                    marca: {
+                        connect: { id: datos.marcaId }
+                    }
+                }),
+
+                ...(datos.unidadmedidaId !== undefined && {
+                    unidadMedida: {
+                        connect: { id: datos.unidadmedidaId }
+                    }
+                }),
+
+                ...(datos.impuestoId !== undefined && {
+                    impuesto: {
+                        connect: { id: datos.impuestoId }
+                    }
+                })
+            },
+            include: relacionesProducto
+        });
+
+        return actualizado;
+
+    } catch (error) {
+        if (error instanceof HttpError) throw error;
+
+        if (error instanceof Prisma.PrismaClientKnownRequestError) {
+            if (error.code === 'P2002') {
+                throw new HttpError(409, "Ya existe un producto con ese código");
+            }
+
+            if (error.code === 'P2003') {
+                throw new HttpError(
+                    409,
+                    "Alguna de las relaciones indicadas no existe"
+                );
+            }
+
+            if (error.code === 'P2025') {
+                throw new HttpError(404, "Producto o relación no encontrada");
+            }
+        }
+
+        throw new HttpError(500, "Error al actualizar el producto");
+    }
 }
 
 
-// Elimina el producto y traduce los errores de integridad referencial.
+// Modificar stock del producto
+async function modificarStock(
+    id: number,
+    cantidad: number,
+    operacion: 'incrementar' | 'descontar'
+) {
+    try {
+        if (!Number.isInteger(cantidad) || cantidad <= 0) {
+            throw new HttpError(400, "La cantidad debe ser un entero positivo");
+        }
+
+        const resultado = await prisma.producto.updateMany({
+            where: {
+                id,
+                ...(operacion === 'descontar' && {
+                    stock: {
+                        gte: cantidad
+                    }
+                })
+            },
+            data: {
+                stock: operacion === 'incrementar'
+                    ? { increment: cantidad }
+                    : { decrement: cantidad }
+            }
+        });
+
+        if (resultado.count === 0) {
+            throw new HttpError(
+                409,
+                "Producto inexistente o stock insuficiente"
+            );
+        }
+
+        return await prisma.producto.findUnique({
+            where: { id },
+            include: relacionesProducto
+        });
+
+    } catch (error) {
+        if (error instanceof HttpError) throw error;
+
+        throw new HttpError(500, "Error al modificar el stock del producto");
+    }
+}
+
+
+// Desactivar producto (baja lógica)
+async function desactivar(id: number) {
+    try {
+        const resultado = await prisma.producto.updateMany({
+            where: {
+                id,
+                activo: true
+            },
+            data: {
+                activo: false
+            }
+        });
+
+        if (resultado.count === 0) {
+            throw new HttpError(
+                404,
+                "Producto inexistente o ya desactivado"
+            );
+        }
+
+        return {
+            mensaje: "Producto desactivado correctamente"
+        };
+
+    } catch (error) {
+        if (error instanceof HttpError) throw error;
+
+        throw new HttpError(500, "Error al desactivar el producto");
+    }
+}
+
+
+// Activar producto
+async function activar(id: number) {
+    try {
+        const resultado = await prisma.producto.updateMany({
+            where: {
+                id,
+                activo: false
+            },
+            data: {
+                activo: true
+            }
+        });
+
+        if (resultado.count === 0) {
+            throw new HttpError(
+                404,
+                "Producto inexistente o ya activo"
+            );
+        }
+
+        return {
+            mensaje: "Producto activado correctamente"
+        };
+
+    } catch (error) {
+        if (error instanceof HttpError) throw error;
+
+        throw new HttpError(500, "Error al activar el producto");
+    }
+}
+
+
+// Eliminar producto físicamente
 async function eliminar(id: number) {
-  return conManejoDeErrores(async () => {
-    await prisma.producto.delete({
-      where: { id },
-    });
-  });
+    try {
+        await prisma.producto.delete({
+            where: { id }
+        });
+
+        return {
+            mensaje: "Producto eliminado correctamente"
+        };
+
+    } catch (error) {
+        if (error instanceof HttpError) throw error;
+
+        if (error instanceof Prisma.PrismaClientKnownRequestError) {
+            if (error.code === 'P2025') {
+                throw new HttpError(404, "Producto no encontrado");
+            }
+
+            if (error.code === 'P2003') {
+                throw new HttpError(
+                    409,
+                    "No se puede eliminar el producto porque tiene registros relacionados"
+                );
+            }
+        }
+
+        throw new HttpError(500, "Error al eliminar el producto");
+    }
 }
 
 
 export {
-  listar,
-  obtener,
-  stockBajo,
-  resumenPorCategoria,
-  crear,
-  actualizar,
-  eliminar,
+    listar,
+    obtener,
+    obtenerPorCodigo,
+    obtenerPorCategoria,
+    obtenerPorProveedor,
+    obtenerPorMarca,
+    obtenerPorEstado,
+    crear,
+    actualizar,
+    modificarStock,
+    desactivar,
+    activar,
+    eliminar
 };

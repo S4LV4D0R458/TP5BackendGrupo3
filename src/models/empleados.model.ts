@@ -1,2 +1,14 @@
-export { listar, obtener, crear, actualizar, actualizarParcial, tienePedidos, tieneVentas, eliminar} from '../repositories/empleados.repository.js';
-export type { DatosEmpleadoParcial } from '../repositories/empleados.repository.js';
+export {
+    listar,
+    obtener,
+    obtenerPorNombre,
+    obtenerPorApellido,
+    obtenerPorCargo,
+    obtenerEliminados,
+    obtenerPedidos,
+    obtenerVentas,
+    crear,
+    actualizar,
+    eliminar,
+    restaurar
+} from '../repositories/empleados.repository.js';

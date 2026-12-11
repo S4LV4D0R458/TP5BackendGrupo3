@@ -1,226 +1,426 @@
+
 import { prisma } from '../config/prisma.js';
+import {
+    Prisma
+} from '../generated/prisma/client.js';
+import { HttpError } from '../utils/http.js';
 
-// Interfaz para crear los datos de un empleado
+// Datos para crear un empleado.
 interface DatosEmpleado {
-  nombre: string;
-  apellido: string;
-  cargo: string;
-  email: string;
-  telefono: string;
-  DNI: string;
-  direccion: string;
-  provincia: string;
-  salario?: number | string;
-  edad: number;
-  cuil: string;
-  fecha_ingreso: Date | string;
-  activo?: boolean;
-}
-
-// Interfaz para actualizar parcialmente los datos de un empleado
-export interface DatosEmpleadoParcial {
-  nombre?: string;
-  apellido?: string;
-  cargo?: string;
-  email?: string;
-  telefono?: string;
-  DNI?: string;
-  direccion?: string;
-  provincia?: string;
-  salario?: number | string;
-  edad?: number;
-  cuil?: string;
-  fecha_ingreso?: Date | string;
-  activo?: boolean;
-}
-
-// Selección de campos de empleado para las consultas
-const seleccionEmpleado = {
-  id: true,
-  nombre: true,
-  apellido: true,
-  cargo: true,
-  email: true,
-  telefono: true,
-  DNI: true,
-  direccion: true,
-  provincia: true,
-  salario: true,
-  edad: true,
-  cuil: true,
-  fechaIngreso: true,
-  activo: true,
-  createdAt: true,
-  updatedAt: true,
-} as const;
-
-// Convierte los datos de un empleado a un formato adecuado para la API
-function presentarEmpleado(empleado: {
-  id: number;
-  nombre: string;
-  apellido: string;
-  cargo: string;
-  email: string;
-  telefono: string;
-  DNI: string;
-  direccion: string;
-  provincia: string;
-  salario: { toString(): string };
-  edad: number;
-  cuil: string;
-  fechaIngreso: Date;
-  activo: boolean;
-  createdAt: Date;
-  updatedAt: Date;
-}) {
-  return {
-    id: empleado.id,
-    nombre: empleado.nombre,
-    apellido: empleado.apellido,
-    cargo: empleado.cargo,
-    email: empleado.email,
-    telefono: empleado.telefono,
-    DNI: empleado.DNI,
-    direccion: empleado.direccion,
-    provincia: empleado.provincia,
-    salario: empleado.salario.toString(),
-    edad: empleado.edad,
-    cuil: empleado.cuil,
-    fecha_ingreso: empleado.fechaIngreso.toISOString().slice(0, 10),
-    activo: empleado.activo,
-    created_at: empleado.createdAt,
-    updated_at: empleado.updatedAt,
-  };
-}
-
-// Lista empleados activos y no eliminados
-async function listar() {
-  const empleados = await prisma.empleado.findMany({
-    where: { deletedAt: null },
-    select: seleccionEmpleado,
-    orderBy: [{ apellido: 'asc', nombre: 'asc' }]
-  });
-  return empleados.map(presentarEmpleado);
-}
-
-// Busca un empleado por ID; devuelve undefined si no existe.
-async function obtener(id: number) {
-  const empleado = await prisma.empleado.findFirst({
-    where: { id, deletedAt: null },
-    select: seleccionEmpleado
-  });
-
-  return empleado ? presentarEmpleado(empleado) : undefined;
-}
-
-// Inserta un empleado y convierte la fecha de ingreso al tipo Date de Prisma.
-async function crear(datos: DatosEmpleado) {
-  const empleado = await prisma.empleado.create({
-    data: {
-     nombre: datos.nombre,
-      apellido: datos.apellido,
-      cargo: datos.cargo,
-      email: datos.email,
-      telefono: datos.telefono,
-      DNI: datos.DNI,
-      direccion: datos.direccion,
-      provincia: datos.provincia,
-      salario: datos.salario ?? 0,
-      edad: datos.edad,
-      cuil: datos.cuil,
-      fechaIngreso: new Date(datos.fecha_ingreso),
-      activo: datos.activo ?? true
-    },
-    select: { id: true }
-  });
-
-  return empleado.id;
-}
-// Reemplaza los datos del empleado y devuelve la representación pública.
-async function actualizar(id: number, datos: DatosEmpleado) {
-  const empleado = await prisma.empleado.update({
-    where: { id, deletedAt: null },
-    data: {
-      nombre: datos.nombre,
-      apellido: datos.apellido,
-      cargo: datos.cargo,
-      email: datos.email,
-      telefono: datos.telefono,
-      DNI: datos.DNI,
-      direccion: datos.direccion,
-      provincia: datos.provincia,
-      salario: datos.salario ?? 0,
-      edad: datos.edad,
-      cuil: datos.cuil,
-      fechaIngreso: new Date(datos.fecha_ingreso),
-      activo: datos.activo ?? true
-    },
-    select: seleccionEmpleado
-  });
-  return presentarEmpleado(empleado);
-}
-
-// Construye data solo con propiedades recibidas para conservar los valores omitidos.
-async function actualizarParcial(id: number, datos: DatosEmpleadoParcial) {
-  const data: {
-    nombre?: string;
-    apellido?: string;
-    cargo?: string;
-    email?: string;
-    telefono?: string;
-    DNI?: string;
-    direccion?: string;
-    provincia?: string;
+    nombre: string;
+    apellido: string;
+    cargo: string;
+    email: string;
+    telefono: string;
+    DNI: string;
+    direccion: string;
+    provincia: string;
     salario?: number | string;
-    edad?: number;
-    cuil?: string;
-    fechaIngreso?: Date;
+    edad: number;
+    cuil: string;
+    fecha_ingreso: Date | string;
     activo?: boolean;
-  } = {};
-
-  if (datos.nombre !== undefined) data.nombre = datos.nombre;
-  if (datos.apellido !== undefined) data.apellido = datos.apellido;
-  if (datos.cargo !== undefined) data.cargo = datos.cargo;
-  if (datos.email !== undefined) data.email = datos.email;
-  if (datos.telefono !== undefined) data.telefono = datos.telefono;
-  if (datos.DNI !== undefined) data.DNI = datos.DNI;
-  if (datos.direccion !== undefined) data.direccion = datos.direccion;
-  if (datos.provincia !== undefined) data.provincia = datos.provincia;
-  if (datos.salario !== undefined) data.salario = datos.salario;
-  if (datos.edad !== undefined) data.edad = datos.edad;
-  if (datos.cuil !== undefined) data.cuil = datos.cuil;
-  if (datos.activo !== undefined) data.activo = datos.activo;
-
-  if (datos.fecha_ingreso !== undefined) {
-    data.fechaIngreso = new Date(datos.fecha_ingreso);
-  }
-
-  const empleado = await prisma.empleado.update({
-    where: { id, deletedAt: null }, data, select: seleccionEmpleado,
-  });
-
-  return presentarEmpleado(empleado);
 }
 
-// Comprueba si el empleado tiene pedidos asociados
-async function tienePedidos(id: number) {
-  const cantidad = await prisma.pedido.count({
-    where: { empleadoId: id },
-  });
-  return cantidad > 0;
+// Datos para actualizar un empleado.
+type DatosActualizarEmpleado = Partial<DatosEmpleado>;
+
+// Listar todos los empleados no eliminados.
+async function listar() {
+    try {
+        const empleados = await prisma.empleado.findMany({
+            where: {
+                deletedAt: null
+            },
+            orderBy: {
+                createdAt: 'desc'
+            }
+        });
+
+        return empleados;
+
+    } catch (error) {
+        if (error instanceof HttpError) throw error;
+
+        throw new HttpError(
+            500,
+            "Error al cargar los empleados"
+        );
+    }
 }
 
-// Verifica si un empleado tiene ventas asociadas; devuelve true o false
-async function tieneVentas(id: number) {
-  const cantidad = await prisma.pedido.count({
-    where: { empleadoId: id },
-  });
-  return cantidad > 0;
+// Obtener un empleado por ID.
+async function obtener(id: number) {
+    try {
+        const empleado = await prisma.empleado.findFirst({
+            where: {
+                id,
+                deletedAt: null
+            },
+            include: {
+                pedidos: true,
+                ventas: true
+            }
+        });
+
+        if (!empleado) {
+            throw new HttpError(404, "Empleado no encontrado");
+        }
+
+        return empleado;
+
+    } catch (error) {
+        if (error instanceof HttpError) throw error;
+
+        throw new HttpError(
+            500,
+            "Error al obtener el empleado"
+        );
+    }
 }
 
-// Elimina el empleado por ID; si tiene ventas asociadas, Prisma lanzará un error de integridad referencial
+// Obtener empleados por nombre.
+async function obtenerPorNombre(nombre: string) {
+    try {
+        const empleados = await prisma.empleado.findMany({
+            where: {
+                nombre: {
+                    contains: nombre
+                },
+                deletedAt: null
+            },
+            orderBy: {
+                apellido: 'asc'
+            }
+        });
+
+        return empleados;
+
+    } catch (error) {
+        if (error instanceof HttpError) throw error;
+
+        throw new HttpError(
+            500,
+            "Error al obtener los empleados por nombre"
+        );
+    }
+}
+
+// Obtener empleados por apellido.
+async function obtenerPorApellido(apellido: string) {
+    try {
+        const empleados = await prisma.empleado.findMany({
+            where: {
+                apellido: {
+                    contains: apellido
+                },
+                deletedAt: null
+            },
+            orderBy: {
+                nombre: 'asc'
+            }
+        });
+
+        return empleados;
+
+    } catch (error) {
+        if (error instanceof HttpError) throw error;
+
+        throw new HttpError(
+            500,
+            "Error al obtener los empleados por apellido"
+        );
+    }
+}
+
+// Obtener empleados por cargo.
+async function obtenerPorCargo(cargo: string) {
+    try {
+        const empleados = await prisma.empleado.findMany({
+            where: {
+                cargo: {
+                    contains: cargo
+                },
+                deletedAt: null
+            },
+            orderBy: {
+                apellido: 'asc'
+            }
+        });
+
+        return empleados;
+
+    } catch (error) {
+        if (error instanceof HttpError) throw error;
+
+        throw new HttpError(
+            500,
+            "Error al obtener los empleados por cargo"
+        );
+    }
+}
+
+// Obtener empleados eliminados lógicamente.
+async function obtenerEliminados() {
+    try {
+        const empleados = await prisma.empleado.findMany({
+            where: {
+                deletedAt: {
+                    not: null
+                }
+            },
+            orderBy: {
+                deletedAt: 'desc'
+            }
+        });
+
+        return empleados;
+
+    } catch (error) {
+        if (error instanceof HttpError) throw error;
+
+        throw new HttpError(
+            500,
+            "Error al obtener los empleados eliminados"
+        );
+    }
+}
+
+// Obtener pedidos asociados a un empleado.
+async function obtenerPedidos(id: number) {
+    try {
+        const empleado = await prisma.empleado.findFirst({
+            where: {
+                id,
+                deletedAt: null
+            },
+            include: {
+                pedidos: true
+            }
+        });
+
+        if (!empleado) {
+            throw new HttpError(404, "Empleado no encontrado");
+        }
+
+        return empleado.pedidos;
+
+    } catch (error) {
+        if (error instanceof HttpError) throw error;
+
+        throw new HttpError(
+            500,
+            "Error al obtener los pedidos del empleado"
+        );
+    }
+}
+
+// Obtener ventas asociadas a un empleado.
+async function obtenerVentas(id: number) {
+    try {
+        const empleado = await prisma.empleado.findFirst({
+            where: {
+                id,
+                deletedAt: null
+            },
+            include: {
+                ventas: true
+            }
+        });
+
+        if (!empleado) {
+            throw new HttpError(404, "Empleado no encontrado");
+        }
+
+        return empleado.ventas;
+
+    } catch (error) {
+        if (error instanceof HttpError) throw error;
+
+        throw new HttpError(
+            500,
+            "Error al obtener las ventas del empleado"
+        );
+    }
+}
+
+// Crear un empleado.
+async function crear(datos: DatosEmpleado) {
+    try {
+        const empleado = await prisma.empleado.create({
+            data: {
+                nombre: datos.nombre,
+                apellido: datos.apellido,
+                cargo: datos.cargo,
+                email: datos.email,
+                telefono: datos.telefono,
+                DNI: datos.DNI,
+                direccion: datos.direccion,
+                provincia: datos.provincia,
+                salario: datos.salario ?? 0,
+                edad: datos.edad,
+                cuil: datos.cuil,
+                fechaIngreso: new Date(datos.fecha_ingreso),
+                activo: datos.activo ?? true
+            }
+        });
+
+        return empleado.id;
+
+    } catch (error) {
+        if (error instanceof HttpError) throw error;
+
+        if (error instanceof Prisma.PrismaClientKnownRequestError) {
+            if (error.code === 'P2002') {
+                throw new HttpError(
+                    409,
+                    "Ya existe un empleado con los datos únicos indicados"
+                );
+            }
+        }
+
+        throw new HttpError(
+            500,
+            "Error al registrar el empleado"
+        );
+    }
+}
+
+// Actualizar un empleado.
+async function actualizar(
+    id: number,
+    datos: DatosActualizarEmpleado
+) {
+    try {
+        const empleado = await prisma.empleado.findFirst({
+            where: {
+                id,
+                deletedAt: null
+            }
+        });
+
+        if (!empleado) {
+            throw new HttpError(404, "Empleado no encontrado");
+        }
+
+        const {
+            fecha_ingreso,
+            ...datosRestantes
+        } = datos;
+
+        const empleadoActualizado = await prisma.empleado.update({
+            where: { id },
+            data: {
+                ...datosRestantes,
+                ...(fecha_ingreso !== undefined && {
+                    fechaIngreso: new Date(fecha_ingreso)
+                })
+            }
+        });
+
+        return empleadoActualizado;
+
+    } catch (error) {
+        if (error instanceof HttpError) throw error;
+
+        if (error instanceof Prisma.PrismaClientKnownRequestError) {
+            if (error.code === 'P2002') {
+                throw new HttpError(
+                    409,
+                    "Ya existe un empleado con los datos únicos indicados"
+                );
+            }
+        }
+
+        throw new HttpError(
+            500,
+            "No se pudo actualizar el empleado"
+        );
+    }
+}
+
+// Eliminar un empleado (Soft Delete).
 async function eliminar(id: number) {
-  await prisma.empleado.delete({ where: { id } });
+    try {
+        const empleado = await prisma.empleado.findFirst({
+            where: {
+                id,
+                deletedAt: null
+            }
+        });
+
+        if (!empleado) {
+            throw new HttpError(404, "Empleado no encontrado");
+        }
+
+        await prisma.empleado.update({
+            where: { id },
+            data: {
+                deletedAt: new Date(),
+                activo: false
+            }
+        });
+
+    } catch (error) {
+        if (error instanceof HttpError) throw error;
+
+        throw new HttpError(
+            500,
+            "No se pudo eliminar el empleado"
+        );
+    }
 }
 
-export { listar, obtener, crear, actualizar, actualizarParcial, tienePedidos, tieneVentas, eliminar};
+// Restaurar un empleado eliminado.
+async function restaurar(id: number) {
+    try {
+        const empleado = await prisma.empleado.findFirst({
+            where: {
+                id,
+                deletedAt: {
+                    not: null
+                }
+            }
+        });
+
+        if (!empleado) {
+            throw new HttpError(
+                404,
+                "Empleado eliminado no encontrado"
+            );
+        }
+
+        const empleadoRestaurado = await prisma.empleado.update({
+            where: { id },
+            data: {
+                deletedAt: null,
+                activo: true
+            }
+        });
+
+        return empleadoRestaurado;
+
+    } catch (error) {
+        if (error instanceof HttpError) throw error;
+
+        throw new HttpError(
+            500,
+            "No se pudo restaurar el empleado"
+        );
+    }
+}
+
+export {
+    listar,
+    obtener,
+    obtenerPorNombre,
+    obtenerPorApellido,
+    obtenerPorCargo,
+    obtenerEliminados,
+    obtenerPedidos,
+    obtenerVentas,
+    crear,
+    actualizar,
+    eliminar,
+    restaurar
+};
