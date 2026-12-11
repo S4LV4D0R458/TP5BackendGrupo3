@@ -1,6 +1,14 @@
 export {
     listar,
     obtener,
+    obtenerPorCiudad,
+    obtenerPorProvincia,
+    obtenerPorPais,
+    obtenerPorEmail,
+    obtenerPorEstado,
+    obtenerEliminadas,
     crear,
-    actualizar
-} from '../repositories/sucursales.repository.js';
+    actualizar,
+    eliminar,
+    restaurar
+} from '../repositories/sucursales.repository.js'; 
