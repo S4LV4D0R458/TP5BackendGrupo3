@@ -1,12 +1,7 @@
 
 import express from 'express';
 import * as ctrl from '../controllers/marca.controller.js';
-import {
-    createMarcaValidator,
-    updateMarcaValidator,
-    obtenerIDMarcaValidator,
-    obtenerPorNombreMarcaValidator
-} from '../validators/marca.validator.js';
+import { createMarcaValidator, updateMarcaValidator, obtenerIDMarcaValidator, obtenerPorNombreMarcaValidator } from '../validators/marca.validator.js';
 const router = express.Router();
 
 // Listar todas las marcas

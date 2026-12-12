@@ -1,16 +1,7 @@
 
 import express from 'express';
 import * as ctrl from '../controllers/venta.controller.js';
-import {
-    createVentaValidator,
-    updateVentaValidator,
-    obtenerIDVentaValidator,
-    obtenerPorNumeroValidator,
-    obtenerPorClienteValidator,
-    obtenerPorEmpleadoValidator,
-    obtenerPorEstadoValidator
-} from '../validators/venta.validator.js';
-
+import { createVentaValidator, updateVentaValidator, obtenerIDVentaValidator, obtenerPorNumeroValidator, obtenerPorClienteValidator, obtenerPorEmpleadoValidator, obtenerPorEstadoValidator } from '../validators/venta.validator.js';
 const router = express.Router();
 
 // Listar todas las ventas.

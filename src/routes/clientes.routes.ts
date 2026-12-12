@@ -1,16 +1,6 @@
 import express from 'express';
 import * as ctrl from '../controllers/clientes.controller.js';
-import {
-    createClienteValidator,
-    updateClienteValidator,
-    obtenerIDClienteValidator,
-    obtenerPorNombreValidator,
-    obtenerPorApellidoValidator,
-    obtenerPorEmpresaValidator,
-    obtenerPorCuilCuitValidator,
-    obtenerPorCiudadValidator,
-    obtenerPorProvinciaValidator
-} from '../validators/clientes.validator.js';
+import { createClienteValidator, updateClienteValidator, obtenerIDClienteValidator, obtenerPorNombreValidator, obtenerPorApellidoValidator, obtenerPorEmpresaValidator, obtenerPorCuilCuitValidator, obtenerPorCiudadValidator, obtenerPorProvinciaValidator } from '../validators/clientes.validator.js';
 const router = express.Router();
 
 // GET: Listar todos los clientes.

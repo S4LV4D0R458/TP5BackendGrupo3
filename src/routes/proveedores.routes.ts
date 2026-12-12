@@ -1,14 +1,6 @@
 import express from 'express';
 import * as ctrl from '../controllers/proveedores.controller.js';
-import {
-    createProveedorValidator,
-    updateProveedorValidator,
-    obtenerIDProveedorValidator,
-    obtenerNombreProveedorValidator,
-    obtenerCuitProveedorValidator,
-    obtenerCiudadProveedorValidator,
-    obtenerProvinciaProveedorValidator
-} from '../validators/proveedores.validator.js';
+import { createProveedorValidator, updateProveedorValidator, obtenerIDProveedorValidator, obtenerNombreProveedorValidator, obtenerCuitProveedorValidator, obtenerCiudadProveedorValidator, obtenerProvinciaProveedorValidator } from '../validators/proveedores.validator.js';
 const router = express.Router();
 
 

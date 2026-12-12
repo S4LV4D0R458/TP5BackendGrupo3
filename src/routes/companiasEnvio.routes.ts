@@ -1,7 +1,6 @@
 import express from 'express';
 import * as ctrl from '../controllers/companiasEnvio.controller.js';
 import { validarCompaniaEnvio, obtenerIDValidator } from '../validators/companiasEnvio.validator.js'
-
 const router = express.Router();
 
 router.get('/', ctrl.listar);

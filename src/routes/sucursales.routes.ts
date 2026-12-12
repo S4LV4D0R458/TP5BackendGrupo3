@@ -1,18 +1,7 @@
 
 import express from 'express';
 import * as ctrl from '../controllers/sucursales.controller.js';
-
-import {
-    createSucursalValidator,
-    updateSucursalValidator,
-    obtenerIDSucursalValidator,
-    obtenerCiudadSucursalValidator,
-    obtenerProvinciaSucursalValidator,
-    obtenerPaisSucursalValidator,
-    obtenerEmailSucursalValidator,
-    obtenerEstadoSucursalValidator
-} from '../validators/sucursales.validator.js';
-
+import { createSucursalValidator, updateSucursalValidator, obtenerIDSucursalValidator, obtenerCiudadSucursalValidator, obtenerProvinciaSucursalValidator, obtenerPaisSucursalValidator, obtenerEmailSucursalValidator, obtenerEstadoSucursalValidator } from '../validators/sucursales.validator.js';
 const router = express.Router();
 
 
@@ -61,11 +50,7 @@ router.patch('/:id/restaurar', obtenerIDSucursalValidator, ctrl.restaurar );
 
 
 // Eliminar una sucursal (Soft Delete)
-router.delete(
-    '/:id',
-    obtenerIDSucursalValidator,
-    ctrl.eliminar
-);
+router.delete('/:id', obtenerIDSucursalValidator, ctrl.eliminar);
 
 
 export default router;

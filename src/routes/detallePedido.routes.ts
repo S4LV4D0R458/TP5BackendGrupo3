@@ -1,14 +1,7 @@
 
 import { Router } from 'express';
 import * as DetallePedidoController from '../controllers/detallePedido.controller.js';
-import {
-    createDetallePedidoValidator,
-    updateDetallePedidoValidator,
-    obtenerIDDetallePedidoValidator,
-    obtenerPorPedidoValidator,
-    obtenerPorProductoValidator,
-    eliminarPorPedidoValidator
-} from '../validators/detallePedido.validator.js';
+import { createDetallePedidoValidator, updateDetallePedidoValidator, obtenerIDDetallePedidoValidator, obtenerPorPedidoValidator, obtenerPorProductoValidator, eliminarPorPedidoValidator } from '../validators/detallePedido.validator.js';
 const router = Router();
 
 // Listar todos los detalles de pedido.

@@ -1,14 +1,6 @@
 import express from 'express';
 import * as ctrl from '../controllers/lote.controller.js';
-import {
-    createLoteValidator,
-    updateLoteValidator,
-    obtenerIDLoteValidator,
-    obtenerProductoValidator,
-    obtenerPorNumeroValidator,
-    obtenerProximosAVencerValidator
-} from '../validators/lote.validator.js';
-
+import { createLoteValidator,updateLoteValidator, obtenerIDLoteValidator, obtenerProductoValidator, obtenerPorNumeroValidator, obtenerProximosAVencerValidator } from '../validators/lote.validator.js';
 const router = express.Router();
 
 // Lista general

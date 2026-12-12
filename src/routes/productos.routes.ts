@@ -1,17 +1,7 @@
 
 import express from 'express';
 import * as ctrl from '../controllers/productos.controller.js';
-import {
-    createProductoValidator,
-    updateProductoValidator,
-    obtenerIDProductoValidator,
-    obtenerCodigoProductoValidator,
-    obtenerCategoriaProductoValidator,
-    obtenerProveedorProductoValidator,
-    obtenerMarcaProductoValidator,
-    obtenerEstadoProductoValidator,
-    modificarStockProductoValidator
-} from '../validators/productos.validator.js';
+import { createProductoValidator, updateProductoValidator, obtenerIDProductoValidator, obtenerCodigoProductoValidator, obtenerCategoriaProductoValidator, obtenerProveedorProductoValidator, obtenerMarcaProductoValidator, obtenerEstadoProductoValidator, modificarStockProductoValidator } from '../validators/productos.validator.js';
 const router = express.Router();
 
 
