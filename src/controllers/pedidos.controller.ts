@@ -1,9 +1,5 @@
-
-import * as Pedido from '../repositories/pedidos.repository.js';
-import {
-    asyncHandler,
-    parseId
-} from '../utils/http.js';
+import * as Pedido from '../models/pedidos.model.js';
+import { asyncHandler, parseId } from '../utils/http.js';
 
 import { EstadoPedido } from '../generated/prisma/client.js';
 

@@ -1,5 +1,3 @@
-
-import { param } from 'express-validator';
 import * as Producto from '../models/productos.model.js';
 import { HttpError, asyncHandler, parseId, requerir } from '../utils/http.js';
 

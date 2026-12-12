@@ -487,3 +487,23 @@ model Impuesto {
 
   @@map("Impuesto")
 }
+
+model Usuario {
+  id Int @id @default(autoincrement())
+  nombre String @db.VarChar(100)
+  apellido String @db.VarChar(100)
+  email String @unique @db.VarChar(150)
+  password String @db.VarChar(255)
+  rol Role @default(USER)
+  activo Boolean @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+enum Role {
+  USER // Cliente
+  EMPLEADO_DISTRIBUIDORA // Responsable de generar ventas y asegurar stock disponible
+  ADMIN_SUCURSAL // Encargado de realizar gestión de stock/inventario de la sucursal para asegurar el estado actual del producto/pedido
+  EMPLEADO_LOGISTICA // Empleado encargado de la companiaEnvios y Envios
+  ADMIN // Encargado de gestionar problemáticas de la Distribuidora (EJ: Soft Delete, restaurar, usuarios, etc) -- Evita ataques internos
+}

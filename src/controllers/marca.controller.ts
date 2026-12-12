@@ -1,4 +1,3 @@
-
 import * as Marca from '../models/marca.model.js';
 import { HttpError, asyncHandler, parseId, requerir } from '../utils/http.js';
 

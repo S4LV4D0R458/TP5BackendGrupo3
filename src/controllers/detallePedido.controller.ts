@@ -1,14 +1,9 @@
-
-import * as DetallePedido from '../repositories/detallePedido.repository.js';
-import {
-    asyncHandler,
-    parseId
-} from '../utils/http.js';
+import * as DetallePedido from '../models/detallePedido.model.js';
+import { asyncHandler, parseId } from '../utils/http.js';
 
 // Listar todos los detalles de pedido.
 const listar = asyncHandler(async (req, res) => {
     const detalles = await DetallePedido.listar();
-
     res.status(200).json(detalles);
 });
 

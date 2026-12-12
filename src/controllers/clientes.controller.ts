@@ -1,11 +1,5 @@
-
 import * as Cliente from '../models/clientes.model.js';
-import {
-    HttpError,
-    asyncHandler,
-    parseId,
-    requerir
-} from '../utils/http.js';
+import { HttpError, asyncHandler, parseId, requerir } from '../utils/http.js';
 
 // Listar todos los clientes.
 const listar = asyncHandler(async (req, res) => {

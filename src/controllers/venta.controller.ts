@@ -5,23 +5,14 @@ import { EstadoVenta } from '../generated/prisma/client.js';
 // Listar todas las ventas
 const listar = asyncHandler(async (req, res) => {
     const ventas = await Venta.listar();
-
-    res.status(200).json({
-        mensaje: 'Ventas obtenidas correctamente',
-        data: ventas
-    });
+    res.status(200).json({ mensaje: 'Ventas obtenidas correctamente', data: ventas });
 });
 
 // Obtener una venta por ID
 const obtener = asyncHandler(async (req, res) => {
     const id = parseId(req.params.id, 'id');
-
     const venta = await Venta.obtener(id);
-
-    res.status(200).json({
-        mensaje: 'Venta obtenida correctamente',
-        data: venta
-    });
+    res.status(200).json({ mensaje: 'Venta obtenida correctamente', data: venta });
 });
 
 // Obtener una venta por número

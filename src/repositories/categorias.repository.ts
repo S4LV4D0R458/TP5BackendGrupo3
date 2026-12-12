@@ -1,4 +1,3 @@
-
 import { prisma } from '../config/prisma.js';
 import { Prisma } from '../generated/prisma/client.js';
 import { HttpError } from '../utils/http.js';

@@ -1,5 +1,5 @@
 
-import * as Categoria from '../repositories/categorias.repository.js';
+import * as Categoria from '../models/categorias.model.js';
 import { HttpError, asyncHandler, parseId, requerir } from '../utils/http.js';
 
 // Listar todas las categorías.

@@ -1,12 +1,5 @@
-
-import { param } from 'express-validator';
-import * as Sucursales from '../repositories/sucursales.repository.js';
-import {
-    HttpError,
-    asyncHandler,
-    parseId,
-    requerir
-} from '../utils/http.js';
+import * as Sucursales from '../models/sucursales.models.js';
+import { HttpError, asyncHandler, parseId, requerir } from '../utils/http.js';
 
 // Listar todas las sucursales
 const listar = asyncHandler(async (req, res) => {
