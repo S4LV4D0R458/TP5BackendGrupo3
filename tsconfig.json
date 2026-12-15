@@ -41,5 +41,6 @@
     "moduleDetection": "force",
     "skipLibCheck": true,
   },
-  "include": ["src"]
+  // Implementado Types: Express.d.ts (sirve para que el usuario pueda modificar sus propios datos y evitar que se modifiquen datos a usuarios externos)
+  "include": ["src", "src/types/express.d.ts"]
 }

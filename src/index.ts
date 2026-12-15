@@ -24,6 +24,7 @@ import ventaRoutes from './routes/venta.routes.js';
 import loteRoutes from './routes/lote.routes.js';
 import marcaRoutes from './routes/marca.routes.js';
 import detallePedidoRoutes from './routes/detallePedido.routes.js';
+import usuariosRoutes from './routes/usuarios.routes.js';
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -47,8 +48,7 @@ app.use('/api/movimiento_sucursales', movimientoSucursalesRoutes);
 app.use('/api/inventario', inventarioRoutes);
 app.use('/api/factura', facturaRoutes);
 app.use('/api/reembolso', reembolsoRoutes);
-app.use('/api/stock', stockRoutes);
-app.use('/api/stcok', stockRoutes); // Compatibilidad con el prefijo usado antes
+app.use('/api/stock', stockRoutes); // Compatibilidad con el prefijo usado antes
 app.use('/api/envios', enviosRoutes);
 app.use('/api/unidad_medida', unidadMedidaRoutes);
 app.use('/api/ventas', ventaRoutes);
@@ -57,6 +57,7 @@ app.use('/api/marca', marcaRoutes);
 app.use('/api/marcas', marcaRoutes);
 app.use('/api/detalle-pedido', detallePedidoRoutes);
 app.use('/api/detalle_pedido', detallePedidoRoutes);
+app.use('/api/usuarios', usuariosRoutes);
 
 app.get('/', (req, res) => {
   res.send('Distribuidora principal');

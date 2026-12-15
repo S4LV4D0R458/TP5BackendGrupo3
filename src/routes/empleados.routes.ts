@@ -2,7 +2,12 @@
 import express from 'express';
 import * as ctrl from '../controllers/empleados.controller.js';
 import { createEmpleadoValidator, updateEmpleadoValidator, obtenerIDEmpleadoValidator, obtenerPorNombreValidator, obtenerPorApellidoValidator, obtenerPorCargoValidator } from '../validators/empleados.validator.js';
+import { verificarAdmin, verificarToken, verificarRol } from '../helper/auth.js';
+
 const router = express.Router();
+
+// Todas las rutas requieren autenticación como ADMIN
+router.use(verificarToken, verificarAdmin);
 
 // GET: Listar todos los empleados.
 router.get('/', ctrl.listar);

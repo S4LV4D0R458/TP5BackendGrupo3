@@ -1,9 +1,8 @@
 
 import { prisma } from '../config/prisma.js';
-import {
-    Prisma
-} from '../generated/prisma/client.js';
+import { Prisma, Role } from '../generated/prisma/client.js';
 import { HttpError } from '../utils/http.js';
+import bcrypt from 'bcrypt';
 
 // Datos para crear un empleado.
 interface DatosEmpleado {
@@ -11,6 +10,7 @@ interface DatosEmpleado {
     apellido: string;
     cargo: string;
     email: string;
+    password: string;
     telefono: string;
     DNI: string;
     direccion: string;
@@ -23,7 +23,7 @@ interface DatosEmpleado {
 }
 
 // Datos para actualizar un empleado.
-type DatosActualizarEmpleado = Partial<DatosEmpleado>;
+type DatosActualizarEmpleado = Partial<Omit<DatosEmpleado, 'password'>>;
 
 // Listar todos los empleados no eliminados.
 async function listar() {
@@ -58,6 +58,16 @@ async function obtener(id: number) {
                 deletedAt: null
             },
             include: {
+                usuario: {
+                    select: {
+                        id: true,
+                        nombre: true,
+                        apellido: true,
+                        email: true,
+                        rol: true,
+                        activo: true
+                    }
+                },
                 pedidos: true,
                 ventas: true
             }
@@ -247,25 +257,44 @@ async function obtenerVentas(id: number) {
 // Crear un empleado.
 async function crear(datos: DatosEmpleado) {
     try {
-        const empleado = await prisma.empleado.create({
+        const passwordHash = await bcrypt.hash(datos.password, 10);
+        const usuario = await prisma.usuario.create({
             data: {
                 nombre: datos.nombre,
                 apellido: datos.apellido,
-                cargo: datos.cargo,
                 email: datos.email,
-                telefono: datos.telefono,
-                DNI: datos.DNI,
-                direccion: datos.direccion,
-                provincia: datos.provincia,
-                salario: datos.salario ?? 0,
-                edad: datos.edad,
-                cuil: datos.cuil,
-                fechaIngreso: new Date(datos.fecha_ingreso),
-                activo: datos.activo ?? true
+                password: passwordHash,
+                rol: Role.EMPLEADO_DISTRIBUIDORA,
+                activo: datos.activo ?? true,
+
+                empleado: {
+                    create: {
+                        nombre: datos.nombre,
+                        apellido: datos.apellido,
+                        cargo: datos.cargo,
+                        email: datos.email,
+                        telefono: datos.telefono,
+                        DNI: datos.DNI,
+                        direccion: datos.direccion,
+                        provincia: datos.provincia,
+                        salario: datos.salario ?? 0,
+                        edad: datos.edad,
+                        cuil: datos.cuil,
+                        fechaIngreso: new Date(datos.fecha_ingreso),
+                        activo: datos.activo ?? true
+                    }
+                }
+            },
+            include: {
+                empleado: true
             }
         });
 
-        return empleado.id;
+        if (!usuario.empleado) {
+            throw new HttpError(500, "No se pudo asociar el empleado al usuario");
+        }
+
+        return usuario.empleado.id;
 
     } catch (error) {
         if (error instanceof HttpError) throw error;
@@ -305,6 +334,7 @@ async function actualizar(
 
         const {
             fecha_ingreso,
+            email,
             ...datosRestantes
         } = datos;
 
@@ -312,6 +342,12 @@ async function actualizar(
             where: { id },
             data: {
                 ...datosRestantes,
+                ...(email !== undefined && {
+                    email,
+                    usuario: {
+                        update: { email }
+                    }
+                }),
                 ...(fecha_ingreso !== undefined && {
                     fechaIngreso: new Date(fecha_ingreso)
                 })

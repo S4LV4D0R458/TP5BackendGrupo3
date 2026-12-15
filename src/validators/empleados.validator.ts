@@ -41,6 +41,14 @@ const createEmpleadoValidator = [
         .isLength({ max: 100 })
         .withMessage('El email no puede superar los 100 caracteres'),
 
+    body('password')
+        .notEmpty().withMessage('La contraseña del empleado es obligatoria')
+        .bail()
+        .isString().withMessage('La contraseña debe ser un texto')
+        .bail()
+        .isLength({ min: 8, max: 255 })
+        .withMessage('La contraseña debe tener entre 6 y 255 caracteres'),
+
     body('telefono')
         .notEmpty().withMessage('El teléfono del empleado es obligatorio')
         .bail()

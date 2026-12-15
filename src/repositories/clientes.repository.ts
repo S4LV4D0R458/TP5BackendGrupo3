@@ -1,7 +1,8 @@
 
 import { prisma } from '../config/prisma.js';
 import {
-    Prisma
+    Prisma,
+    Role
 } from '../generated/prisma/client.js';
 import { HttpError } from '../utils/http.js';
 
@@ -13,6 +14,7 @@ interface DatosCliente {
     empresa?: string | null;
     telefono: string;
     email: string;
+    password: string;
     direccion: string;
     ciudad: string;
     codigoPostal: string;
@@ -87,6 +89,7 @@ async function obtenerRelaciones(id: number) {
                 deletedAt: null
             },
             include: {
+                usuario: true,
                 pedidos: true,
                 ventas: true,
                 reembolso: true
@@ -302,28 +305,43 @@ async function obtenerEliminados() {
 // Crear un cliente.
 async function crear(datos: DatosCliente) {
     try {
-        const cliente = await prisma.cliente.create({
-            data: {
-                cuilCuit: datos.cuilCuit,
-                nombre: datos.nombre,
-                apellido: datos.apellido ?? null,
-                empresa: datos.empresa ?? null,
-                telefono: datos.telefono,
-                email: datos.email,
-                direccion: datos.direccion,
-                ciudad: datos.ciudad,
-                codigoPostal: datos.codigoPostal,
-                DNI: datos.DNI,
-                razonSocial: datos.razonSocial ?? null,
-                saldoCuentaCorriente: datos.saldoCuentaCorriente ?? 0,
-                limiteCredito: datos.limiteCredito ?? 0,
-                provincia: datos.provincia,
-                pais: datos.pais,
-                activo: datos.activo ?? true
-            }
-        });
+        const cliente = await prisma.usuario.create({
+        data: {
+            nombre: datos.nombre,
+            apellido: datos.apellido ?? "",
+            email: datos.email,
+            password: datos.password,
+            rol: Role.USER,
 
-        return cliente.id;
+            cliente: {
+                create: {
+                    cuilCuit: datos.cuilCuit,
+                    nombre: datos.nombre,
+                    apellido: datos.apellido ?? null,
+                    empresa: datos.empresa ?? null,
+                    telefono: datos.telefono,
+                    email: datos.email,
+                    direccion: datos.direccion,
+                    ciudad: datos.ciudad,
+                    codigoPostal: datos.codigoPostal,
+                    DNI: datos.DNI,
+                    razonSocial: datos.razonSocial ?? null,
+                    saldoCuentaCorriente:
+                        datos.saldoCuentaCorriente ?? 0,
+                    limiteCredito:
+                        datos.limiteCredito ?? 0,
+                    provincia: datos.provincia,
+                    pais: datos.pais,
+                    activo: datos.activo ?? true
+                }
+            }
+        },
+        include: {
+            cliente: true
+        }
+    });
+
+    return cliente.cliente!.id;
 
     } catch (error) {
         if (error instanceof HttpError) throw error;
@@ -332,7 +350,7 @@ async function crear(datos: DatosCliente) {
             if (error.code === 'P2002') {
                 throw new HttpError(
                     409,
-                    "Ya existe un cliente con los datos únicos indicados (CUIL/CUIT, email, dirección o DNI)"
+                    "Ya existe un usuario o cliente con los datos únicos indicados"
                 );
             }
         }

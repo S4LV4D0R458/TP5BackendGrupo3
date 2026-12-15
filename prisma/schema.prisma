@@ -11,27 +11,28 @@ datasource db {
 
 // Proveedor y categoría organizan la información de productos.
 model Proveedor {
-  id        Int      @id @default(autoincrement())
-  nombre    String   @db.VarChar(100)
-  contacto  String   @db.VarChar(100)
-  telefono  String   @db.VarChar(30)
-  email     String   @db.VarChar(100)
-  direccion String   @db.VarChar(150)
-  ciudad    String   @db.VarChar(80)
-  activo    Boolean  @default(true)
-  createdAt DateTime @default(now()) @map("created_at") @db.DateTime(3)
-  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.DateTime(3)
+  id        Int     @id @default(autoincrement())
+  nombre    String  @db.VarChar(100)
+  contacto  String  @db.VarChar(100)
+  telefono  String  @db.VarChar(30)
+  email     String  @db.VarChar(100)
+  direccion String  @db.VarChar(150)
+  ciudad    String  @db.VarChar(80)
+  activo    Boolean @default(true)
 
-  cuit            String     @unique @db.VarChar(13)
-  provincia       String     @db.VarChar(80)
-  pais            String     @db.VarChar(80)
-  codigoPostal    String     @map("codigo_postal") @db.VarChar(10)
-  notas           String?    @db.VarChar(200)
-  plazoEntrega    Int        @map("plazo_entrega")
-  diasEntrega     Int        @map("dias_entrega")
-  condicionFiscal String     @default("Consumidor Final") @map("condicion_fiscal") @db.VarChar(50)
-  deletedAt       DateTime?  @map("deleted_at") @db.DateTime(3) // Soft Delete
-  productos       Producto[]
+  cuit            String  @unique @db.VarChar(13)
+  provincia       String  @db.VarChar(80)
+  pais            String  @db.VarChar(80)
+  codigoPostal    String  @map("codigo_postal") @db.VarChar(10)
+  notas           String? @db.VarChar(200)
+  plazoEntrega    Int     @map("plazo_entrega")
+  diasEntrega     Int     @map("dias_entrega")
+  condicionFiscal String  @default("Consumidor Final") @map("condicion_fiscal") @db.VarChar(50)
+
+  createdAt DateTime   @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt DateTime   @default(now()) @updatedAt @map("updated_at") @db.DateTime(3)
+  deletedAt DateTime?  @map("deleted_at") @db.DateTime(3) // Soft Delete
+  productos Producto[]
 
   @@index([deletedAt], map: "proveedores_deleted_at_idx")
   @@map("proveedores")
@@ -96,29 +97,32 @@ model Producto {
 
 // Un cliente puede hacer muchos pedidos
 model Cliente {
-  id                   Int         @id @default(autoincrement())
-  cuilCuit             String      @unique @db.VarChar(13)
-  nombre               String      @db.VarChar(100)
-  apellido             String?     @db.VarChar(100) // Opcional si el cliente es una empresa
-  empresa              String?     @db.VarChar(100) // Opcional si se vende a particulares
-  telefono             String      @db.VarChar(30)
-  email                String      @unique @db.VarChar(100)
-  direccion            String      @unique @db.VarChar(150)
-  ciudad               String      @db.VarChar(80)
-  codigoPostal         String      @map("codigo_postal") @db.VarChar(10)
-  DNI                  String      @unique() @db.VarChar(15)
-  razonSocial          String?     @db.VarChar(200)
-  saldoCuentaCorriente Decimal     @default(0) @map("saldo_cuenta_corriente") @db.Decimal(12, 2)
-  limiteCredito        Decimal     @default(0) @map("limite_credito") @db.Decimal(12, 2)
-  provincia            String      @db.VarChar(100)
-  pais                 String      @db.VarChar(100)
-  activo               Boolean     @default(true)
-  deletedAt            DateTime?   @map("deleted_at") @db.DateTime(3) // Soft Delete
-  createdAt            DateTime    @default(now()) @map("created_at") @db.DateTime(3)
-  updatedAt            DateTime    @default(now()) @updatedAt @map("updated_at") @db.DateTime(3)
-  pedidos              Pedido[]
-  ventas               Venta[]
-  reembolso            Reembolso[]
+  id                   Int     @id @default(autoincrement())
+  cuilCuit             String  @unique @db.VarChar(13)
+  nombre               String  @db.VarChar(100)
+  apellido             String? @db.VarChar(100) // Opcional si el cliente es una empresa
+  empresa              String? @db.VarChar(100) // Opcional si se vende a particulares
+  telefono             String  @db.VarChar(30)
+  email                String  @unique @db.VarChar(100)
+  direccion            String  @unique @db.VarChar(150)
+  ciudad               String  @db.VarChar(80)
+  codigoPostal         String  @map("codigo_postal") @db.VarChar(10)
+  DNI                  String  @unique() @db.VarChar(15)
+  razonSocial          String? @db.VarChar(200)
+  saldoCuentaCorriente Decimal @default(0) @map("saldo_cuenta_corriente") @db.Decimal(12, 2)
+  limiteCredito        Decimal @default(0) @map("limite_credito") @db.Decimal(12, 2)
+  provincia            String  @db.VarChar(100)
+  pais                 String  @db.VarChar(100)
+  activo               Boolean @default(true)
+  usuarioId            Int     @unique
+  usuario              Usuario @relation(fields: [usuarioId], references: [id])
+
+  deletedAt DateTime?   @map("deleted_at") @db.DateTime(3) // Soft Delete
+  createdAt DateTime    @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt DateTime    @default(now()) @updatedAt @map("updated_at") @db.DateTime(3)
+  pedidos   Pedido[]
+  ventas    Venta[]
+  reembolso Reembolso[]
 
   @@index([deletedAt], map: "clientes_deleted_at_idx")
   @@map("clientes")
@@ -126,25 +130,28 @@ model Cliente {
 
 // Un empleado puede procesar varios pedidos
 model Empleado {
-  id           Int       @id @default(autoincrement())
-  nombre       String    @db.VarChar(100)
-  apellido     String    @db.VarChar(100)
-  cargo        String    @db.VarChar(80)
-  email        String    @db.VarChar(100)
-  telefono     String    @db.VarChar(30)
-  DNI          String    @unique() @db.VarChar(15)
-  direccion    String    @db.VarChar(100)
-  provincia    String    @db.VarChar(50)
-  salario      Decimal   @default(0) @map("salario") @db.Decimal(12, 2)
-  edad         Int       @map("edad_empleado")
-  cuil         String    @db.VarChar(20)
-  fechaIngreso DateTime  @map("fecha_ingreso") @db.Date
-  activo       Boolean   @default(true)
-  deletedAt    DateTime? @map("deleted_at") @db.DateTime(3) // Soft Delete
-  createdAt    DateTime  @default(now()) @map("created_at") @db.DateTime(3)
-  updatedAt    DateTime  @default(now()) @updatedAt @map("updated_at") @db.DateTime(3)
-  pedidos      Pedido[]
-  ventas       Venta[]
+  id           Int      @id @default(autoincrement())
+  nombre       String   @db.VarChar(100)
+  apellido     String   @db.VarChar(100)
+  cargo        String   @db.VarChar(80)
+  email        String   @db.VarChar(100)
+  telefono     String   @db.VarChar(30)
+  DNI          String   @unique() @db.VarChar(15)
+  direccion    String   @db.VarChar(100)
+  provincia    String   @db.VarChar(50)
+  salario      Decimal  @default(0) @map("salario") @db.Decimal(12, 2)
+  edad         Int      @map("edad_empleado")
+  cuil         String   @db.VarChar(20)
+  fechaIngreso DateTime @map("fecha_ingreso") @db.Date
+  activo       Boolean  @default(true)
+  usuarioId    Int      @unique
+  usuario      Usuario  @relation(fields: [usuarioId], references: [id])
+
+  deletedAt DateTime? @map("deleted_at") @db.DateTime(3) // Soft Delete
+  createdAt DateTime  @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt DateTime  @default(now()) @updatedAt @map("updated_at") @db.DateTime(3)
+  pedidos   Pedido[]
+  ventas    Venta[]
 
   @@index([deletedAt], map: "empleados_deleted_at_idx")
   @@map("empleados")
@@ -152,21 +159,34 @@ model Empleado {
 
 // Una compañía de envío puede entregar varios pedidos
 model CompaniaEnvio {
-  id           Int      @id @default(autoincrement())
-  nombre       String   @db.VarChar(100)
-  codigoPostal String   @map("codigo_postal") @db.VarChar(10)
-  razonSocial  String   @map("razon_social") @db.VarChar(100) // Razón social de la compañía
-  telefono     String   @db.VarChar(30)
-  email        String   @db.VarChar(100)
-  ciudad       String   @db.VarChar(80) // Ciudad de la compañía
-  direccion    String   @db.VarChar(150) // Dirección de la compañía
-  imagen       String   @db.VarChar(200)
-  createdAt    DateTime @default(now()) @map("created_at") @db.DateTime(3)
-  updatedAt    DateTime @default(now()) @updatedAt @map("updated_at") @db.DateTime(3)
+  id           Int                     @id @default(autoincrement())
+  nombre       String                  @db.VarChar(100)
+  codigoPostal String                  @map("codigo_postal") @db.VarChar(10)
+  razonSocial  String                  @map("razon_social") @db.VarChar(100) // Razón social de la compañía
+  telefono     String                  @db.VarChar(30)
+  email        String                  @db.VarChar(100)
+  ciudad       String                  @db.VarChar(80) // Ciudad de la compañía
+  direccion    String                  @db.VarChar(150) // Dirección de la compañía
+  imagen       String                  @db.VarChar(200)
+  createdAt    DateTime                @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt    DateTime                @default(now()) @updatedAt @map("updated_at") @db.DateTime(3)
   pedidos      Pedido[]
   envios       Envios[]
+  usuarios     EmpleadoCompaniaEnvio[]
 
   @@map("companias_envio")
+}
+
+model EmpleadoCompaniaEnvio {
+  id       Int    @id @default(autoincrement())
+  nombre   String
+  apellido String
+
+  usuarioId Int     @unique
+  usuario   Usuario @relation(fields: [usuarioId], references: [id])
+
+  companiaEnvioId Int
+  companiaEnvio   CompaniaEnvio @relation(fields: [companiaEnvioId], references: [id])
 }
 
 // Un pedido pertenece a un cliente, un empleado y una compañía de envío
@@ -381,8 +401,8 @@ model Venta {
   tipoComprobante String      @default("Factura") @map("tipo_comprobante") @db.VarChar(30)
 
   // Soft Delete
-  eliminado       Boolean     @default(false)
-  deletedAt       DateTime?
+  eliminado Boolean   @default(false)
+  deletedAt DateTime?
 
   cliente  Cliente  @relation(fields: [clienteId], references: [id])
   empleado Empleado @relation(fields: [empleadoId], references: [id])
@@ -489,15 +509,20 @@ model Impuesto {
 }
 
 model Usuario {
-  id Int @id @default(autoincrement())
-  nombre String @db.VarChar(100)
-  apellido String @db.VarChar(100)
-  email String @unique @db.VarChar(150)
-  password String @db.VarChar(255)
-  rol Role @default(USER)
-  activo Boolean @default(true)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id       Int     @id @default(autoincrement())
+  nombre   String  @db.VarChar(100)
+  apellido String  @db.VarChar(100)
+  email    String  @unique @db.VarChar(150)
+  password String  @db.VarChar(255)
+  rol      Role    @default(USER)
+  activo   Boolean @default(true)
+
+  cliente       Cliente?
+  empleado      Empleado?
+  companiaEnvio EmpleadoCompaniaEnvio?
+
+  createdAt       DateTime   @default(now())
+  updatedAt       DateTime   @updatedAt
 }
 
 enum Role {

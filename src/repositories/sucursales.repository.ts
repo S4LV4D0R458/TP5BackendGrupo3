@@ -83,8 +83,7 @@ async function obtenerPorCiudad(ciudad: string) {
         const sucursales = await prisma.sucursales.findMany({
             where: {
                 ciudad: {
-                    contains: ciudad,
-                    mode: 'insensitive'
+                    contains: ciudad
                 },
                 deletedAt: null
             },
@@ -111,8 +110,7 @@ async function obtenerPorProvincia(provincia: string) {
         const sucursales = await prisma.sucursales.findMany({
             where: {
                 provincia: {
-                    contains: provincia,
-                    mode: 'insensitive'
+                    contains: provincia
                 },
                 deletedAt: null
             },
@@ -139,8 +137,7 @@ async function obtenerPorPais(pais: string) {
         const sucursales = await prisma.sucursales.findMany({
             where: {
                 pais: {
-                    contains: pais,
-                    mode: 'insensitive'
+                    contains: pais
                 },
                 deletedAt: null
             },
@@ -167,8 +164,7 @@ async function obtenerPorEmail(email: string) {
         const sucursal = await prisma.sucursales.findFirst({
             where: {
                 email: {
-                    equals: email,
-                    mode: 'insensitive'
+                    equals: email
                 },
                 deletedAt: null
             }

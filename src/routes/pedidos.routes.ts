@@ -2,69 +2,69 @@
 import { Router } from 'express';
 import * as PedidoController from '../controllers/pedidos.controller.js';
 import { createPedidoValidator, updatePedidoValidator, updateEstadoPedidoValidator, obtenerIDPedidoValidator, obtenerPorClienteValidator, obtenerPorEmpleadoValidator, obtenerPorCompaniaEnvioValidator, obtenerPorEstadoValidator, obtenerPorFechaValidator, obtenerPorFechaEntregaValidator, obtenerPorDireccionValidator} from '../validators/pedidos.validator.js';
+import { verificarAdmin, verificarToken, verificarRol, verificarEmpleado, verificarUser, verificarEmpleadoLogistica} from '../helper/auth.js';
 const router = Router();
 
 
 
-// Listar todos los pedidos.
-router.get('/', PedidoController.listar);
+// GET: Listar todos los pedidos.
+router.get('/', verificarToken, verificarAdmin, PedidoController.listar);
 
-// Listar todos los pedidos con sus relaciones.
-router.get('/relaciones', PedidoController.listarConRelaciones);
+// GET: Listar todos los pedidos con sus relaciones.
+router.get('/relaciones', verificarToken, verificarAdmin, PedidoController.listarConRelaciones);
 
-// Obtener pedidos pendientes.
-router.get('/pendientes', PedidoController.obtenerPendientes);
+// GET: Obtener pedidos pendientes.
+router.get('/pendientes', verificarToken, verificarAdmin, PedidoController.obtenerPendientes);
 
-// Obtener pedidos enviados.
-router.get('/enviados', PedidoController.obtenerEnviados);
+// GET: Obtener pedidos enviados.
+router.get('/enviados', verificarToken, verificarAdmin, PedidoController.obtenerEnviados);
 
-// Obtener pedidos entregados.
-router.get('/entregados', PedidoController.obtenerEntregados);
+// GET: Obtener pedidos entregados.
+router.get('/entregados', verificarToken, verificarAdmin, PedidoController.obtenerEntregados);
 
-// Obtener pedidos cancelados.
-router.get('/cancelados', PedidoController.obtenerCancelados);
+// GET: Obtener pedidos cancelados.
+router.get('/cancelados', verificarToken, verificarAdmin, PedidoController.obtenerCancelados);
 
-// Obtener pedidos reembolsados.
-router.get('/reembolsados', PedidoController.obtenerReembolsados);
+// GET: Obtener pedidos reembolsados.
+router.get('/reembolsados', verificarToken, verificarAdmin, PedidoController.obtenerReembolsados);
 
-// Obtener pedidos por ID de cliente.
-router.get('/cliente/:clienteId', obtenerPorClienteValidator, PedidoController.obtenerPorCliente);
+// GET: Obtener pedidos por cliente.
+router.get('/cliente/:clienteId', verificarToken, verificarRol(verificarAdmin, verificarEmpleado, verificarUser), obtenerPorClienteValidator, PedidoController.obtenerPorCliente);
 
-// Obtener pedidos por ID de empleado.
-router.get('/empleado/:empleadoId',obtenerPorEmpleadoValidator, PedidoController.obtenerPorEmpleado);
+// GET: Obtener pedidos por empleado.
+router.get('/empleado/:empleadoId', verificarToken, verificarAdmin, obtenerPorEmpleadoValidator, PedidoController.obtenerPorEmpleado);
 
-// Obtener pedidos por ID de compañía de envío.
-router.get('/compania/:companiaEnvioId', obtenerPorCompaniaEnvioValidator, PedidoController.obtenerPorCompaniaEnvio);
+// GET: Obtener pedidos por compañía de envío.
+router.get('/compania/:companiaEnvioId', verificarToken, verificarRol(verificarAdmin, verificarEmpleadoLogistica), obtenerPorCompaniaEnvioValidator, PedidoController.obtenerPorCompaniaEnvio);
 
-// Obtener pedidos por estado.
-router.get('/estado/:estado', obtenerPorEstadoValidator, PedidoController.obtenerPorEstado);
+// GET: Obtener pedidos por estado.
+router.get('/estado/:estado', verificarToken, verificarRol(verificarAdmin, verificarEmpleado, verificarEmpleadoLogistica), obtenerPorEstadoValidator, PedidoController.obtenerPorEstado);
 
-// Obtener pedidos por rango de fechas del pedido.
-router.get('/fecha', obtenerPorFechaValidator, PedidoController.obtenerPorFecha);
+// GET: Obtener pedidos por rango de fechas.
+router.get('/fecha', verificarToken, verificarRol(verificarAdmin, verificarEmpleado), obtenerPorFechaValidator, PedidoController.obtenerPorFecha);
 
-// Obtener pedidos por rango de fechas de entrega.
-router.get('/fecha-entrega', obtenerPorFechaEntregaValidator, PedidoController.obtenerPorFechaEntrega);
+// GET: Obtener pedidos por fecha de entrega.
+router.get('/fecha-entrega', verificarToken, verificarRol(verificarAdmin, verificarEmpleadoLogistica), obtenerPorFechaEntregaValidator, PedidoController.obtenerPorFechaEntrega);
 
-// Obtener pedidos por dirección de entrega.
-router.get('/direccion/:direccion', obtenerPorDireccionValidator, PedidoController.obtenerPorDireccion);
+// GET: Obtener pedidos por dirección de entrega.
+router.get('/direccion/:direccion', verificarToken, verificarRol(verificarAdmin, verificarEmpleadoLogistica), obtenerPorDireccionValidator, PedidoController.obtenerPorDireccion);
 
-// Obtener un pedido con todas sus relaciones por ID.
-router.get('/:id/relaciones', obtenerIDPedidoValidator, PedidoController.obtenerRelaciones);
+// GET: Obtener un pedido con todas sus relaciones.
+router.get('/:id/relaciones', verificarToken, verificarRol(verificarAdmin, verificarEmpleado), obtenerIDPedidoValidator, PedidoController.obtenerRelaciones);
 
-// Obtener un pedido por ID.
-router.get('/:id', obtenerIDPedidoValidator, PedidoController.obtener);
+// GET: Obtener un pedido por ID.
+router.get('/:id', verificarToken, verificarRol(verificarAdmin, verificarEmpleado), obtenerIDPedidoValidator, PedidoController.obtener);
 
-// Registrar un nuevo pedido.
-router.post('/', createPedidoValidator, PedidoController.crear);
+// POST: Registrar un nuevo pedido.
+router.post('/', verificarToken, verificarRol(verificarAdmin, verificarEmpleado, verificarUser), createPedidoValidator, PedidoController.crear);
 
-// Actualizar los datos de un pedido.
-router.put('/:id', obtenerIDPedidoValidator, updatePedidoValidator, PedidoController.actualizar);
+// PUT: Actualizar los datos de un pedido.
+router.put('/:id', verificarToken, verificarRol(verificarAdmin, verificarEmpleado), obtenerIDPedidoValidator, updatePedidoValidator, PedidoController.actualizar);
 
+// PATCH: Actualizar únicamente el estado de un pedido.
+router.patch('/:id/estado', verificarToken, verificarRol(verificarAdmin, verificarEmpleadoLogistica), obtenerIDPedidoValidator, updateEstadoPedidoValidator, PedidoController.actualizarEstado);
 
-// Actualizar únicamente el estado de un pedido.
-router.patch('/:id/estado', obtenerIDPedidoValidator, updateEstadoPedidoValidator, PedidoController.actualizarEstado);
-
-// Eliminar un pedido.
-router.delete('/:id', obtenerIDPedidoValidator, PedidoController.eliminar);
+// DELETE: Eliminar un pedido.
+router.delete('/:id', verificarToken, verificarAdmin, obtenerIDPedidoValidator, PedidoController.eliminar);
 
 export default router;
