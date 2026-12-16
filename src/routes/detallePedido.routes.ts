@@ -7,22 +7,22 @@ import { verificarToken, verificarRol, verificarAdmin, verificarAdminSucursal, v
 const router = Router();
 
 // Listar todos los detalles de pedido.
-router.get('/', DetallePedidoController.listar );
+router.get('/', verificarToken, verificarAdmin, DetallePedidoController.listar );
 
 // Obtener detalles por ID de pedido.
-router.get('/pedido/:pedidoId', verificarToken, obtenerPorPedidoValidator, DetallePedidoController.obtenerPorPedido);
+router.get('/pedido/:pedidoId', verificarToken, verificarAdmin, obtenerPorPedidoValidator, DetallePedidoController.obtenerPorPedido);
 
 // Obtener detalles de un pedido con todas sus relaciones.
-router.get('/pedido/:pedidoId/relaciones', verificarToken, obtenerPorPedidoValidator, DetallePedidoController.obtenerPorPedidoRelaciones);
+router.get('/pedido/:pedidoId/relaciones', verificarToken, verificarAdmin, obtenerPorPedidoValidator, DetallePedidoController.obtenerPorPedidoRelaciones);
 
 // Obtener detalles por ID de producto.
-router.get('/producto/:productoId', verificarToken, obtenerPorProductoValidator, DetallePedidoController.obtenerPorProducto);
+router.get('/producto/:productoId', verificarToken, verificarAdmin, obtenerPorProductoValidator, DetallePedidoController.obtenerPorProducto);
 
 // Obtener un detalle con todas sus relaciones.
-router.get('/:pedidoId/:productoId/relaciones', verificarToken, obtenerIDDetallePedidoValidator, DetallePedidoController.obtenerRelaciones);
+router.get('/:pedidoId/:productoId/relaciones', verificarToken, verificarAdmin, obtenerIDDetallePedidoValidator, DetallePedidoController.obtenerRelaciones);
 
 // Obtener un detalle por clave primaria compuesta.
-router.get('/:pedidoId/:productoId', verificarToken, obtenerIDDetallePedidoValidator, DetallePedidoController.obtener);
+router.get('/:pedidoId/:productoId', verificarToken, verificarAdmin, obtenerIDDetallePedidoValidator, DetallePedidoController.obtener);
 
 // Registrar un nuevo detalle de pedido.
 router.post('/', verificarToken, verificarRol(verificarAdmin, verificarAdminSucursal, verificarEmpleado), createDetallePedidoValidator, DetallePedidoController.crear);

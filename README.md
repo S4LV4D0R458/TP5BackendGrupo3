@@ -1,3 +1,44 @@
+## 1. Instalación
+
+Al descargar el proyecto, la base de datos se instala de forma separada del repositorio (XAMPP). 
+
+# Pasos: 
+
+- Iniciar MySQL y Apache desde XAMPP.
+    
+- En la carpeta del proyecto, instalar las versiones fijadas del package.json con el comando: npm ci
+    
+- Crear archivo .env en la raíz. La API y Prisma CLI usan usan variables distinta y deben apuntar a la misma base: 
+
+.env:
+    DATABASE_URL="mysql://root:@localhost:3306/distribuidora"
+    DB_HOST=localhost
+    DB_PORT=3306
+    DB_USER=root
+    DB_PASSWORD=
+    DB_NAME=distribuidora
+
+
+ - Generar el cliente Prisma que no está incluido:  
+
+npx prisma generate --config .\prisma7.config.ts
+
+ - Si la base existe y funciona en XAMPP: no requiere importar otra vez, sino, verifica las migraciones con:
+
+npx prisma migrate status --config .\prisma7.config.ts
+
+- Si necesita restaurar los datos del proyecto, debe crear primero una base vacía llamada distribuidora y ejecutar el respaldo incluido:
+
+npx prisma db execute --config .\prisma7.config.ts --file .\database.sql
+
+
+- Por último, verificar e iniciar la API:
+
+npx tsc --noEmit
+npm run dev
+
+- Estaría funcionando correctamente el proyecto y ejecutando las rutas mediante PostMan o Thunder CLI, para ello, se importa las rutas realizadas en JSON llamado API Distribuidora - Grupo 3.
+
 ## 3.1 Utilización de datos
 Para comentarle, integré los datos hechos a la DB con el siguiente comando:
 
