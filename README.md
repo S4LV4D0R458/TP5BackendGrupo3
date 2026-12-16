@@ -17,7 +17,7 @@ Al descargar el proyecto, la base de datos se instala de forma separada del repo
     DB_USER=root
     DB_PASSWORD=
     DB_NAME=distribuidora
-
+    (Implementar JWT_TOKEN_SECRET = código)
 
  - Generar el cliente Prisma que no está incluido:  
 
