@@ -6,6 +6,16 @@ import { validateRequest } from '../middlewares/validateRequest.js';
 // Estados permitidos para un pedido.
 const estadosPedido = Object.values(EstadoPedido);
 
+const fechaFinParaComparar = (fecha: string): Date => {
+    const limite = new Date(fecha);
+
+    if (/^\d{4}-\d{2}-\d{2}$/.test(fecha)) {
+        limite.setUTCHours(23, 59, 59, 999);
+    }
+
+    return limite;
+};
+
 // Validación para crear un pedido.
 const createPedidoValidator = [
 
@@ -309,7 +319,7 @@ const obtenerPorFechaValidator = [
         if (
             fechaInicio &&
             fechaFin &&
-            new Date(fechaInicio) > new Date(fechaFin)
+            new Date(fechaInicio) > fechaFinParaComparar(fechaFin)
         ) {
             throw new Error(
                 'La fecha de inicio no puede ser posterior a la fecha de fin'
@@ -344,7 +354,7 @@ const obtenerPorFechaEntregaValidator = [
         if (
             fechaInicio &&
             fechaFin &&
-            new Date(fechaInicio) > new Date(fechaFin)
+            new Date(fechaInicio) > fechaFinParaComparar(fechaFin)
         ) {
             throw new Error(
                 'La fecha de inicio no puede ser posterior a la fecha de fin'

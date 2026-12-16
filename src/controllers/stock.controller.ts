@@ -1,5 +1,5 @@
 import * as Stock from '../models/stock.model.js';
-import { HttpError, asyncHandler, parseId, requerir } from '../utils/http.js';
+import { HttpError, asyncHandler, parseId } from '../utils/http.js';
 
 // Listado de registros de stock
 const listar = asyncHandler(async (req, res) => {
@@ -65,11 +65,10 @@ const crear = asyncHandler(async (req, res) => {
 const actualizar = asyncHandler(async (req, res) => {
     const id = parseId(req.params.id);
 
-    requerir(req.body, ['cantidad', 'stockReservado']);
     const datos = {
-        cantidad: req.body.cantidad,
-        stockReservado: req.body.sotckReservado
-    }
+        ...(req.body.cantidad !== undefined && { cantidad: req.body.cantidad }),
+        ...(req.body.stockReservado !== undefined && { stockReservado: req.body.stockReservado })
+    };
     
     const stock = await Stock.actualizar(id, datos);
 

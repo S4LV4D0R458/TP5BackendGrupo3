@@ -53,9 +53,7 @@ app.use('/api/envios', enviosRoutes);
 app.use('/api/unidad_medida', unidadMedidaRoutes);
 app.use('/api/ventas', ventaRoutes);
 app.use('/api/lote', loteRoutes);
-app.use('/api/marca', marcaRoutes);
 app.use('/api/marcas', marcaRoutes);
-app.use('/api/detalle-pedido', detallePedidoRoutes);
 app.use('/api/detalle_pedido', detallePedidoRoutes);
 app.use('/api/usuarios', usuariosRoutes);
 

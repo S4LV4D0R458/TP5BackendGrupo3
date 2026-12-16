@@ -134,13 +134,6 @@ const crear = asyncHandler(async (req, res) => {
 // Actualizar inventario
 const actualizar = asyncHandler(async (req, res) => {
     const id = parseId(req.params.id);
-
-    requerir(req.body, [
-        'fecha',
-        'estado',
-        'observacion'
-    ]);
-
     const { fecha, estado, observacion } = req.body;
 
     if (

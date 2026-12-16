@@ -13,7 +13,7 @@ router.post('/login', usuariosControllers.login);
 
 // Consulta de detalle del usuario y eliminación apto para el admin
 router.route("/:id")
-  .get(verificarToken, verificarAdmin ,usuariosControllers.consultarDetalle)
+  .get(verificarToken, verificarDueno ,usuariosControllers.consultarDetalle)
 
   .put(verificarToken, verificarAdmin, usuariosControllers.actualizar)
 

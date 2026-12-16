@@ -183,7 +183,7 @@ const obtenerPorNumeroValidator = [
 ];
 
 const obtenerPorClienteValidator = [
-    param('clienteID')
+    param('clienteId')
         .isInt({ gt: 0})
         .withMessage('El ID del cliente debe ser un entero positivo'),
         
@@ -191,7 +191,7 @@ const obtenerPorClienteValidator = [
 ];
 
 const obtenerPorEmpleadoValidator = [
-    param('empleadoID')
+    param('empleadoId')
         .isInt({gt: 0})
         .withMessage('El ID del empleado debe ser un entero positivo'),
 

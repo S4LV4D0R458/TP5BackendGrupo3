@@ -73,8 +73,10 @@ const crear = asyncHandler(async (req, res) => {
 // Actualizar Reembolso
 const actualizar = asyncHandler(async (req, res) => {
     const id = parseId(req.params.id);
-    requerir(req.body, ['motivo', 'estado']);
-    const datos = { motivo: req.body.motivo, estado: req.body.estado };
+    const datos = {
+        ...(req.body.motivo !== undefined && { motivo: req.body.motivo }),
+        ...(req.body.estado !== undefined && { estado: req.body.estado })
+    };
 
     const reembolso = await Reembolso.actualizar(id, datos);
     res.status(200).json({

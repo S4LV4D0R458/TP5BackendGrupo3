@@ -68,18 +68,11 @@ const crear = asyncHandler(async (req, res) => {
 const actualizar = asyncHandler(async (req, res) => {
     const id = parseId(req.params.id);
 
-    requerir(req.body, [
-        'nombre',
-        'abreviatura',
-        'descripcion',
-        'activo'
-    ]);
-
     const datos = {
-        nombre: req.body.nombre,
-        abreviatura: req.body.abreviatura,
-        descripcion: req.body.descripcion,
-        activo: req.body.activo
+        ...(req.body.nombre !== undefined && { nombre: req.body.nombre }),
+        ...(req.body.abreviatura !== undefined && { abreviatura: req.body.abreviatura }),
+        ...(req.body.descripcion !== undefined && { descripcion: req.body.descripcion }),
+        ...(req.body.activo !== undefined && { activo: req.body.activo })
     };
 
     const unidad = await UnidadMedida.actualizar(id, datos);

@@ -67,8 +67,7 @@ async function obtenerPorNombre(nombre: string) {
         const marca = await prisma.marca.findFirst({
             where: {
                 nombre: {
-                    equals: nombre,
-                    mode: 'insensitive'
+                    equals: nombre
                 }
             },
             include: {

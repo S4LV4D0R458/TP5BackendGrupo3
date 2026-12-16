@@ -149,18 +149,6 @@ const crear = asyncHandler(async (req, res) => {
 const actualizar = asyncHandler(async (req, res) => {
     const id = parseId(req.params.id);
 
-    // Verificar que se envíe al menos un campo
-    requerir(req.body, [
-        'productoId',
-        'sucursalId',
-        'pedidoId',
-        'tipo',
-        'cantidad',
-        'motivo',
-        'total',
-        'estado'
-    ]);
-
     const {
         productoId,
         sucursalId,

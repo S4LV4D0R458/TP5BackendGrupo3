@@ -3,6 +3,16 @@ import { asyncHandler, parseId } from '../utils/http.js';
 
 import { EstadoPedido } from '../generated/prisma/client.js';
 
+const parsearFechaFinRango = (fecha: string): Date => {
+    const limite = new Date(fecha);
+
+    if (/^\d{4}-\d{2}-\d{2}$/.test(fecha)) {
+        limite.setUTCHours(23, 59, 59, 999);
+    }
+
+    return limite;
+};
+
 // Listar todos los pedidos.
 const listar = asyncHandler(async (req, res) => {
     const pedidos = await Pedido.listar();
@@ -114,7 +124,7 @@ const obtenerPorFecha = asyncHandler(async (req, res) => {
 
     const pedidos = await Pedido.obtenerPorFecha(
         new Date(fechaInicio as string),
-        new Date(fechaFin as string)
+        parsearFechaFinRango(fechaFin as string)
     );
 
     res.status(200).json(pedidos);
@@ -126,7 +136,7 @@ const obtenerPorFechaEntrega = asyncHandler(async (req, res) => {
 
     const pedidos = await Pedido.obtenerPorFechaEntrega(
         new Date(fechaInicio as string),
-        new Date(fechaFin as string)
+        parsearFechaFinRango(fechaFin as string)
     );
 
     res.status(200).json(pedidos);

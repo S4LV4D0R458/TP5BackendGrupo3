@@ -187,19 +187,6 @@ const actualizar = asyncHandler(async (req, res) => {
         activo
     } = req.body;
 
-    requerir(req.body, [
-        'cuilCuit',
-        'nombre',
-        'telefono',
-        'email',
-        'direccion',
-        'ciudad',
-        'codigoPostal',
-        'DNI',
-        'provincia',
-        'pais'
-    ]);
-
     const datos = {
         cuilCuit,
         nombre,

@@ -119,22 +119,6 @@ const crear = asyncHandler(async (req, res) => {
 // Actualizar producto
 const actualizar = asyncHandler(async (req, res) => {
     const id = parseId(req.params.id);
-    requerir(req.body, [
-        'codigo',
-        'nombre',
-        'precio',
-        'descripcion',
-        'peso',
-        'stockMinimo',
-        'stock',
-        'categoriaId',
-        'proveedorId',
-        'marcaId',
-        'imagen',
-        'activo',
-        'unidadmedidaId',
-        'impuestoId'
-    ]);
 
     const datos = {
         codigo: req.body.codigo,

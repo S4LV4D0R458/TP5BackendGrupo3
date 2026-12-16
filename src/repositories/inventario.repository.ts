@@ -9,7 +9,9 @@ interface DatosInventario {
     observacion?: string | null;
 };
 
-type DatosActualizarInventario = Partial<Pick<DatosInventario, 'sucursalId' | 'fecha' | 'estado'>>;
+type DatosActualizarInventario = Partial<
+    Pick<DatosInventario, 'fecha' | 'estado' | 'observacion'>
+>;
 
 
 // Lista todos los inventarios disponibles

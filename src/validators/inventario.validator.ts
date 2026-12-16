@@ -24,9 +24,7 @@ const createInventarioValidator = [
     body('fecha')
         .optional()
         .isISO8601()
-        .withMessage('La fecha del inventario debe tener un formato válido')
-        .bail()
-        .toDate(),
+        .withMessage('La fecha del inventario debe tener un formato válido'),
 
     body('observacion')
         .optional({ values: 'undefined' })
@@ -80,9 +78,7 @@ const updateInventarioValidator = [
     body('fecha')
         .optional()
         .isISO8601()
-        .withMessage('La fecha del inventario debe tener un formato válido')
-        .bail()
-        .toDate(),
+        .withMessage('La fecha del inventario debe tener un formato válido'),
 
     body('estado')
         .optional()

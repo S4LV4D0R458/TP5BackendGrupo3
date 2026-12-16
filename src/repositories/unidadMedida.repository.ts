@@ -7,7 +7,7 @@ import { HttpError } from '../utils/http.js';
 interface DatosUnidadMedida {
     nombre: string;
     abreviatura: string;
-    descripcion?: string;
+    descripcion?: string | null;
     activo?: boolean;
 }
 
@@ -157,10 +157,7 @@ async function crear(datos: DatosUnidadMedida) {
             );
         }
 
-        if (
-            datos.descripcion !== undefined &&
-            datos.descripcion.length > 250
-        ) {
+        if (typeof datos.descripcion === 'string' && datos.descripcion.length > 250) {
             throw new HttpError(
                 400,
                 "La descripción no puede superar los 250 caracteres"
@@ -172,7 +169,9 @@ async function crear(datos: DatosUnidadMedida) {
                 nombre,
                 abreviatura,
                 ...(datos.descripcion !== undefined && {
-                    descripcion: datos.descripcion.trim() || null
+                    descripcion: datos.descripcion === null
+                        ? null
+                        : datos.descripcion.trim() || null
                 }),
                 ...(datos.activo !== undefined && {
                     activo: datos.activo
@@ -250,14 +249,16 @@ async function actualizar(
         }
 
         if (datos.descripcion !== undefined) {
-            if (datos.descripcion.length > 250) {
+            if (typeof datos.descripcion === 'string' && datos.descripcion.length > 250) {
                 throw new HttpError(
                     400,
                     "Descripción demasiado extensa"
                 );
             }
 
-            data.descripcion = datos.descripcion.trim() || null;
+            data.descripcion = datos.descripcion === null
+                ? null
+                : datos.descripcion.trim() || null;
         }
 
         if (datos.activo !== undefined) {
